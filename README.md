@@ -4,9 +4,11 @@ Jeu d'action en monde ouvert pour Android. Tu es la Fin : enchaîné depuis un m
 
 - **Chapitre I** : la geôle, le Cimetière des Cloches, le Sonneur.
 - **Chapitre II** : la chute entre les mondes, quatre univers, deux fins.
-- **Chapitre III, en chantier** : Le Dernier Foyer, une ville ouverte qui vit de ta chaleur.
+- **Chapitre III** : Le Dernier Foyer, une ville ouverte qui vit de ta chaleur.
 
-Version jouable actuelle : 1.1.1 (chapitres I et II). Le chapitre III n'est pas encore jouable.
+Version jouable actuelle : 1.2.0, les trois chapitres.
+
+![Chapitre III](apercu-chapitre-3.jpg)
 
 ## Dossiers
 | Dossier | Contenu |

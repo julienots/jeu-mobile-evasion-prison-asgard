@@ -28,9 +28,11 @@ func dit(k: String) -> float:
 func parle(k: String, apres := .25) -> void:
 	# dit et attend la fin de la phrase
 	var d := dit(k); await s(maxf(d - .4, .1) + apres)
-func va(f: Callable, a: Variant, b: Variant, d: float, tr := Tween.TRANS_SINE, ea := Tween.EASE_IN_OUT) -> void:
+func va(f: Callable, a: Variant, b: Variant, d: float, tr := Tween.TRANS_SINE, ea := Tween.EASE_IN_OUT, lien: Node = null) -> void:
 	if saut: f.call(b); return
-	var tw := create_tween(); tw.tween_method(f, a, b, d).set_trans(tr).set_ease(ea); _tw.append([tw, f, b])
+	var tw := create_tween()
+	if lien: tw.bind_node(lien)
+	tw.tween_method(f, a, b, d).set_trans(tr).set_ease(ea); _tw.append([tw, f, b])
 func son(n: String, p: Variant = null, db := 0.0, ton := 1.0) -> void:
 	if not saut: G.son(n, p, db, ton)
 func noirci(d := .4) -> void:
@@ -47,7 +49,7 @@ func lampe(p: Vector3, l: Vector3, c: Color, e: float, r: float, ang: float) -> 
 func lum(p: Vector3, c: Color, e: float, r: float) -> OmniLight3D: var l := N.omni(p, c, e, r); _objs.append(l); return l
 func marche(h: Humain, but: Vector3, d: float, anim := "Walk_Loop", apres := "Idle_Loop") -> void:
 	but.y = N.sol(but + Vector3(0, 1.5, 0), 6).y; var e := but - h.global_position; h.rotation.y = atan2(-e.x, -e.z); if saut: h.global_position = but; h.joue(apres, 0); return
-	h.joue(anim, .2, clampf(e.length() / d / ((1.4 if anim == "Walk_Loop" else 3.5) * h.ech), .5, 1.6)); va(func(q: Vector3) -> void: if is_instance_valid(h): h.global_position = Vector3(q.x, N.v.h(q.x, q.z) if absf(but.y - N.v.h(but.x, but.z)) < .3 else q.y, q.z), h.global_position, but, d, Tween.TRANS_LINEAR); var w := h.create_tween(); w.tween_interval(d); w.tween_callback(h.joue.bind(apres, .3))
+	h.joue(anim, .2, clampf(e.length() / d / ((1.4 if anim == "Walk_Loop" else 3.5) * h.ech), .5, 1.6)); va(func(q: Vector3) -> void: if is_instance_valid(h): h.global_position = Vector3(q.x, N.v.h(q.x, q.z) if absf(but.y - N.v.h(but.x, but.z)) < .3 else q.y, q.z), h.global_position, but, d, Tween.TRANS_LINEAR, Tween.EASE_IN_OUT, h); var w := h.create_tween(); w.tween_interval(d); w.tween_callback(h.joue.bind(apres, .3))
 func debut(vide := true) -> void:
 	en_cours = true; saut = false; N.scene_on(); G.ui.mode = "film"; G.ui.passer_ok = true; N.foule.actif = false
 	if vide:

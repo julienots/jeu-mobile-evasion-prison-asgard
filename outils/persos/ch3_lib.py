@@ -54,7 +54,7 @@ def grid(rows,cols,f,wrap=False):
     for i in range(rows):
         for k in range(cols): b=i*c+k; q=i*c+(k+1)%c; F.append((b,q,q+c,b+c))
     return np.array(V),F
-def capuche(H,W=.128,top=.25,av=.17,ar=.17,bas=-.115,k=1.,cols=32,rows=19,seed=0,pointe=.03,th=.014):
+def capuche(H,W=.128,top=.25,av=.17,ar=.17,bas=-.115,k=1.,cols=32,rows=19,seed=0,pointe=.03,th=.014,evase=1.):
     """capuche ovoïde : bord avant courbe et affaissé, sommet vers l'arrière, étoffe qui retombe en plis sur la nuque"""
     if LOW: cols,rows=14,9
     hx,hy,hz=H; r=np.random.default_rng(seed); ph=r.uniform(0,6,4); ym=.030; zm=.070; T=top+.012+pointe*.5; sm=lambda x,a,b:(lambda t:t*t*(3-2*t))(min(1,max(0,(x-a)/(b-a)))); FR=.44
@@ -64,11 +64,11 @@ def capuche(H,W=.128,top=.25,av=.17,ar=.17,bas=-.115,k=1.,cols=32,rows=19,seed=0
         else: t=(u-FR)/(1-FR)*math.pi/2; y=ym+(ar-ym)*math.sin(t); ro=max(0,math.cos(t))**.92 if u<.999 else 0.; zt=zm+(T-zm)*max(0,math.cos(t))**.80      # calotte arrière
         ba=max(0,(u-FR)/(1-FR)); w=W*ro
         if b<lim: g=b/lim*math.pi/2; x=w*math.sin(g); z=zm+(zt-zm)*math.cos(g)**.94; l=0.
-        else: g=(b-lim)/(1-lim); l=g; x=w*(1-.13*math.sin(g*math.pi)*(1-ba)+.20*g*g)+.052*ba*g*g*(1-ba**6); z=zm+(bas-.050*ba*ba-zm)*g
+        else: g=(b-lim)/(1-lim); l=g; x=w*(1-.13*math.sin(g*math.pi)*(1-ba)+.20*g*g*(1-ba*(1-evase)))+.052*evase*ba*g*g*(1-ba**6); z=zm+(bas-.050*ba*ba-zm)*g
         # bord avant : visière basse au front, tempes en retrait, retour vers le col
         e=(1-u)**2.2; y+=e*(.010*math.cos(b*math.pi/2)**2-.016*math.exp(-((b-.36)/.17)**2)+.034*sm(b,.42,.76)-.026*sm(b,.80,1.)); z-=(1-u)**4*(.016*math.exp(-(a/.17)**2)+.007*math.sin(a*7+ph[2]))
         # nuque : l'étoffe se creuse sous le crâne puis s'écarte en plis tombants
-        nu=math.sin(ba*math.pi/2)**2; y+=nu*(l*l*.034-.026*math.exp(-((z+.020)/.060)**2)); d=(0 if LOW else .0125)*math.cos((1-ba)*math.pi/2*6.2)*sm(l,.02,.75)*sm(ba,.05,.45)+.005*math.sin(a*11+ph[1])*(1-e)*sm(b,.1,.4)*(1-ba**3)
+        nu=math.sin(ba*math.pi/2)**2; y+=nu*(l*l*(.034*evase-.050*(1-evase))-.026*math.exp(-((z+.020)/.060)**2)); d=(0 if LOW else .0125*evase)*math.cos((1-ba)*math.pi/2*6.2)*sm(l,.02,.75)*sm(ba,.05,.45)+.005*math.sin(a*11+ph[1])*(1-e)*sm(b,.1,.4)*(1-ba**3)
         n=np.array((x*s/max(W,.01),(y-ym)/max(ar,.01)*.9,(z-zm)/max(T,.01)*(1 if z>zm else 0))); n=n/max(1e-6,np.linalg.norm(n)); return (hx+(s*x+n[0]*d)*k,hy+(y+n[1]*d)*k,hz+(z+n[2]*d)*k)
     V,F=grid(rows,cols,f); o=mk('capuche',V,F); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm,verts=[v for v in bm.verts if abs(v.co.x-hx)<.006*k and v.co.y>hy+.04*k],dist=.0012*k); bmesh.ops.dissolve_degenerate(bm,edges=bm.edges,dist=.0002); bm.to_mesh(o.data); bm.free(); recalc(o); bm=bmesh.new(); bm.from_mesh(o.data); bm.normal_update()
     if sum((v.normal.dot(v.co-Vector((hx,hy,hz+.08*k))) for v in bm.verts))<0: bmesh.ops.reverse_faces(bm,faces=bm.faces)

@@ -40,6 +40,12 @@ func _ready() -> void:
 		G.charge(); continue_(); ok("reprise", await jusque(ville, 60)); var d: float = G.heros.global_position.distance_to(q); await passe_films(); ok("pas tombé sous le sol", G.heros.global_position.y > m.niv.v.h(G.heros.global_position.x, G.heros.global_position.z) - 1.0, [d, G.heros.global_position.round()])
 		continue_(); await att(.9); await au_titre(); ok("titre demandé en plein chargement", m.niv is NivGeole)
 		await au_titre(); ok("lot des chapitres I et II revenu au besoin", true, m._lot)
+	elif lot == 3:
+		ecris({"version": 1, "etape": "ile", "pos": [], "pv_max": 110.0, "eclats": 7, "balises": [0], "film_vu": true, "intro_vue": true, "pont": 0}); G.charge(); m = load("res://scenes/main.tscn").instantiate(); add_child(m); ok("titre", await jusque(menu, 60))
+		await att(1.5); G.ui.ferme(); G.ui.choix.emit("chap3"); ok("chapitre III depuis le titre", await jusque(ville, 60) and await passe_films(), G.sv.pv_max); G.sv.m3 = 2; G.sv.foy = [0]; G.sauve()
+		await au_titre(); ok("bouton retour présent", G.sv.has("autre") and G.sv.autre.etape == "ile"); G.charge(); G.ui.ferme(); G.ui.choix.emit("chap12"); ok("ma partie de l'île est intacte", await jusque(func() -> bool: return m.niv is NivIle and G.heros and G.heros.actif, 60) and int(G.sv.eclats) == 7 and G.sv.pv_max == 110.0, G.sv.etape)
+		await au_titre(); G.charge(); G.ui.ferme(); G.ui.choix.emit("chap3"); ok("la ville reprend où elle était", await jusque(ville, 60) and int(G.sv.m3) == 2 and G.sv.foy.size() == 1 and await passe_films(), G.sv.m3)
+		await au_titre(); G.ui.ferme(); G.ui.choix.emit("chap12"); await jusque(func() -> bool: return m.niv is NivIle and G.heros and G.heros.actif, 60); G.sv.fin = 1; G.sauve(); await au_titre(); continue_(); ok("vraie fin du II : la ville garde son avance", await jusque(ville, 60) and int(G.sv.m3) == 2 and not G.sv.has("autre"), G.sv.m3)
 	else:
 		ecris(plus({"etape": "ville", "chap3": true, "m3": 4, "foy": [0, 1], "tenu": "forgerons", "regard": 55.0, "braises": 12, "adieux": [0, 3], "lant": [1, 2, 3], "beff": [0, 2], "rangs": {}})); G.charge(); m = load("res://scenes/main.tscn").instantiate(); add_child(m); await jusque(menu, 60); continue_()
 		ok("mission 4 reprise", await jusque(ville, 60) and await passe_films(), G.sv.m3); ok("foyers, lanternes, adieux gardés", G.sv.foy.size() == 2 and G.sv.lant.size() == 3 and G.sv.adieux.size() == 2 and m.niv.v != null)

@@ -25,9 +25,9 @@ def pieds(m,n=360,off=.013,haut=.16):
     for s in 'lr':
         if LOW: P.append((bottine(arm,s),m)); continue
         o=shell(me,arm,lambda v,W,G,s=s:(gw(W,G,'foot_'+s,'ball_'+s,'calf_'+s)>.5)&(v[:,2]<haut),off,'pied'+s,.010,3); add(dec(o,n),None,m)
-def torse(m,n=700,off=.022,z=1.0):
+def torse(m,n=700,off=.022,z=1.0,zh=9.):
     if LOW: off*=.35
-    o=shell(me,arm,lambda v,W,G:(gw(W,G,'spine_01','spine_02','spine_03','clavicle_l','clavicle_r','pelvis','neck_01','upperarm_l','upperarm_r')>.5)&(v[:,2]>z)&(np.abs(v[:,0])<U.x+.03),off,'torse',0,10); add(dec(o,n),None,m)
+    o=shell(me,arm,lambda v,W,G:(gw(W,G,'spine_01','spine_02','spine_03','clavicle_l','clavicle_r','pelvis','neck_01','upperarm_l','upperarm_r')>.5)&(v[:,2]>z)&(v[:,2]<zh)&(np.abs(v[:,0])<U.x+.03),off,'torse',0,10); add(dec(o,n),None,m)
 def ceinture(z,rx,ry,r=.014,m='cuir',cy=.03,n=28): V,F=tube([(math.cos(a)*rx,cy+math.sin(a)*ry,z+.006*math.sin(a*2)) for a in np.linspace(0,2*math.pi,n+1)],[r]*(n+1),6,cap=False,ellip=(.6,1.7)); add(mk('ceint',V,F),'spine_01',m)
 if G_=='hab_1':
     torse('laine'); add(jupe('robe',arm,1.19,.012,.128,.33,52,12,.015,.17,3,(1.06,.92),1.1),None,'laine'); ceinture(1.10,.148,.134,.015,'corde',.015)
@@ -49,7 +49,7 @@ if G_=='hab_2':
     for o in manches(arm,5,.086,.035,.013,sous=.10): add(o,None,'laine')
     for s in 'lr': W_=B('hand_'+s); q=1 if s=='l' else -1; V,F=tube([(W_.x-q*x,W_.y,W_.z) for x in(.10,.07,.03,.0)],[.074,.085,.084,.072],14,.05,3); add(mk('fourrure',V,F),'lowerarm_'+s,'toison')
     c=chale(U,zn+.03,.12,.27,.30,seed=9,plis=.011,yav=.235,yar=.200,r0=.105,arm_r=.105); lie_epaules(c,arm,U); add(c,None,'peler'); 
-    V,F=tube([(math.cos(a)*.150,.02+math.sin(a)*.150,zn+.005+.016*math.sin(a)) for a in np.linspace(0,2*math.pi,29)],[.036+.007*math.sin(i*2.3) for i in range(29)],8,cap=False); add(mk('col',V,F),'spine_03','toison')
+    V,F=tube([(math.cos(a)*.150,.02+math.sin(a)*.150,zn+.005+.016*math.sin(a)) for a in np.linspace(0,2*math.pi,29)],[.036+.007*math.sin(i*2.3) for i in range(29)],8,cap=False); LOW or add(mk('col',V,F),'spine_03','toison')
     add(lie_capuche(capuche(H,.136,.262,.165,.170,seed=6,pointe=.01,k=1.03),arm,H),None,'peler'); add(visage(H,1.04),'Head','vide'); add(echarpe((H[0],H[1],H[2]+.005),1.,.080,3,1,-.055,.042,ep=.029),'Head','echarpe'); mains('laineb',620)
 if G_=='hab_3':
     k=1.30; torse('laine',500,.018); add(jupe('tunique',arm,1.12,.42,.122,.240,42,9,.015,.13,2,(1.14,.95),.72,10),None,'laine')
@@ -67,15 +67,15 @@ if G_=='hab_3':
         y0=.19; V,F=tube([(q*.035+.02,-.165,zn-.02),(q*.055+.02,-y0-.012,zn-.10),(q*.050+.03,-y0-.02,zn-l*.65),(q*.062+.02,-y0-.028,zn-l)],[.030,.036,.038,.040],8,ellip=(.32,1.25)); o=mk('pan%d'%q,V,F); v=verts(o); t=np.clip((zn-.06-v[:,2])/.25,0,1); add(o,{'spine_03':1-t,'spine_01':t},'echarpe')
     mains('laineb',480,.005)
 if G_=='hab_4':
-    torse('laine'); add(jupe('manteau',arm,1.17,.10,.138,.32,50,11,.012,.18,11,(1.05,.95),1.05,12,.045),None,'laine'); ceinture(1.08,.160,.150,.015,'corde',.012)
+    torse('laine',zh=1.525); add(jupe('manteau',arm,1.17,.10,.138,.32,50,11,.012,.18,11,(1.05,.95),1.05,12,.045),None,'laine'); ceinture(1.08,.160,.150,.015,'corde',.012)
     for o in manches(arm,11,.066,.055,.012): add(o,None,'laine')
     # bosse du dos + pèlerine
     c=chale(U,zn+.005,.13,.30,.42,cy=-.005,seed=15,plis=.014,yav=.175,yar=.235); v=verts(c); b=np.exp(-((v[:,2]-1.40)/.13)**2-(v[:,0]/.16)**2)*(v[:,1]>.05); v[:,1]+=.055*b; v[:,2]+=.03*b; setv(c,v); lie_epaules(c,arm,U); add(c,None,'peler')
-    add(lie_capuche(capuche(H,.124,.250,.170,.195,-.10,seed=12,pointe=.0),arm,H),None,'peler'); add(visage(H),'Head','vide')
+    add(lie_capuche(capuche(H,.124,.250,.170,.195,-.115,seed=12,pointe=.0,evase=.4),arm,H),None,'peler'); add(visage(H),'Head','vide')
     # barbe : mèches d'étoffe grise, sans visage
     L=[]
     for i in range(9): a=(i-4)/4; L.append(tube(bez([(a*.050,H[1]-.085+.02*abs(a),H[2]+.015),(a*.060,H[1]-.125,H[2]-.05),(a*.035,H[1]-.125,H[2]-.14-.05*(1-abs(a))),(a*.016,H[1]-.115,H[2]-.19-.075*(1-abs(a)))],6),[.016,.022,.020,.015,.010,.002],6))
-    V,F=merge(L); o=mk('barbe',V,F); recalc(o); add(o,'Head','barbe'); V,F=tube([(math.cos(a)*.108,H[1]*.3+.012+math.sin(a)*.100,zn-.004+.014*math.sin(a)) for a in np.linspace(0,2*math.pi,25)],[.028+.005*math.sin(i*2.1) for i in range(25)],7,cap=False); add(mk('col',V,F),'neck_01','peler'); mains('laineb'); pieds('cuir')
+    V,F=merge(L); o=mk('barbe',V,F); recalc(o); add(o,'Head','barbe'); V,F=tube([(math.cos(a)*.104,.004+math.sin(a)*.100,zn+.004+.010*math.sin(a)) for a in np.linspace(0,2*math.pi,25)],[.034+.005*math.sin(i*2.1) for i in range(25)],7,cap=False); add(mk('col',V,F),'spine_03','peler'); mains('laineb'); pieds('cuir')
 gris=((.060,.058,.055),(.150,.144,.134)); brun=((.060,.042,.028),(.155,.112,.075)); vert=((.038,.060,.055),(.085,.130,.118)); OR=(.52,.34,.11)
 C={'hab_1':{'laine':(*gris,dict(galon=(.10,.155,OR))),'chale':(*vert,dict(rayures=None)),'laineb':((.05,.045,.04),(.12,.105,.09),{})},
  'maud':{'laine':((.075,.082,.062),(.185,.195,.150),dict(galon=(.10,.17,(.13,.27,.20)))),'chale':((.12,.105,.082),(.31,.28,.225),{}),'laineb':((.05,.06,.045),(.12,.14,.10),{})},

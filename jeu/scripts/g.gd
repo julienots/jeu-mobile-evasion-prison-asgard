@@ -44,6 +44,17 @@ func charge() -> void:
 		if r is Dictionary:
 			for k in r:
 				if rg.has(k): rg[k] = r[k]
+func echange() -> void:
+	# deux parties côte à côte : l'une aux chapitres I et II, l'autre dans la ville
+	var a := sv.duplicate(true); var o: Variant = a.get("autre"); a.erase("autre"); sv = DEF.duplicate(true)
+	if o is Dictionary: sv.merge(o, true)
+	else: sv.merge({"etape": "univers", "univ": 4, "vus": [1, 2, 3, 4], "juges": [1, 2, 3], "pouv": ["main", "rayon", "pas", "ombre", "nom"], "stade": 4, "fin": 0, "boss": true, "film_vu": true, "intro_vue": true, "arrivee": false, "pv_max": 130.0, "force": 1.35}, true)
+	sv.autre = a; heros = null; sauve()
+func reprend_ville() -> void:
+	# la vraie fin du chapitre II rejoint une ville déjà commencée à part : rien n'est perdu
+	var o: Variant = sv.get("autre"); if not (o is Dictionary) or not o.get("chap3", false): return
+	for k in ["m3", "foy", "regard", "braises", "rangs", "lant", "beff", "adieux", "courses", "tenu", "fini3", "urg", "aide_halvar", "aide_colosse"]: if o.has(k): sv[k] = o[k]
+	sv.pv_max = maxf(float(sv.pv_max), float(o.pv_max)); sv.force = maxf(float(sv.force), float(o.force)); sv.erase("autre")
 func sauve() -> void:
 	if heros and is_instance_valid(heros) and heros.is_inside_tree() and niveau and niveau.get("sauve_pos"): sv.pos = [heros.global_position.x, heros.global_position.y, heros.global_position.z]
 	var t := JSON.stringify(sv); var f := FileAccess.open("user://partie.tmp", FileAccess.WRITE)

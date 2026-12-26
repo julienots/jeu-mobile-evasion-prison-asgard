@@ -66,8 +66,10 @@ func _choix(c: String) -> void:
 			if int(G.sv.fin) >= 0 and not G.sv.chap3: chapitre3()
 			else: aller(G.sv.etape)
 		"chap3":
-			if not G.sv.has("avant"): G.sv.avant = [G.sv.etape, G.sv.pos]
-			chapitre3()
+			G.echange()
+			if G.sv.etape == "ville": aller("ville")
+			else: chapitre3()
+		"chap12": G.echange(); aller(G.sv.etape)
 func aller(et: String) -> void:
 	_trajet += 1; var tr := _trajet; await ui.fondu(1, .5 if niv else .01)
 	if tr != _trajet: return
@@ -116,7 +118,7 @@ func _apres_cine(f: String) -> void:
 		_: chapitre3()
 func chapitre3() -> void:
 	# après les deux fins : le rocher, et la ville qui se chauffe contre lui
-	G.sv.etape = "ville"; G.sv.pos = []; G.sv.chap3 = true; if int(G.sv.m3) == 0: G.sv.force = maxf(1.35, float(G.sv.force)); G.sv.pv_max = maxf(130.0, float(G.sv.pv_max))
+	G.reprend_ville(); G.sv.etape = "ville"; G.sv.pos = []; G.sv.chap3 = true; if int(G.sv.m3) == 0: G.sv.force = maxf(1.35, float(G.sv.force)); G.sv.pv_max = maxf(130.0, float(G.sv.pv_max))
 	G.sauve(); aller("ville")
 func _geole(depuis: bool) -> void:
 	ui.noir.color.a = 1; await _vide(); G.sv.etape = "cellule"; niv = NivGeole.new(); add_child(niv); await _prechauffe(); niv.film_fin(depuis)

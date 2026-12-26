@@ -207,13 +207,18 @@ func _colonne(x: float, y: float) -> VBoxContainer: var v := VBoxContainer.new()
 func titre(continuer: bool) -> void:
 	_fond(0.0); montre = false; var S := hud.size; var g := TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.set_color(0, Color(.02, .017, .015, .92)); gr.set_color(1, Color(.02, .017, .015, 0)); gt.gradient = gr; gt.fill_to = Vector2(1, 0); g.texture = gt; g.size = Vector2(S.x * .62, S.y); g.mouse_filter = Control.MOUSE_FILTER_IGNORE; menu.add_child(g)
 	var x := marges.x + 44; var a := _lab("Le Millionième", 66, FT); a.position = Vector2(x, S.y * .07); menu.add_child(a); var b := _lab("Hiver", 112, FT); b.position = Vector2(x, S.y * .07 + 58); menu.add_child(b)
-	var v := _colonne(x - 12, S.y * .07 + 232); var L := []; if continuer: L.append(["Continuer", "continuer"])
+	var v := _colonne(x - 12, S.y * .07 + 218); var L := []; if continuer: L.append(["Continuer", "continuer"])
+	if G.sv.etape != "ville" and int(G.sv.fin) < 0: L.append(["Chapitre III", "chap3"])
+	elif G.sv.has("autre"): L.append(["Chapitres I et II", "chap12"])
 	L += [["Nouvelle partie", "nouvelle"], ["Réglages", "reglages"], ["Crédits", "credits"]]
-	for i in L: var l := Ligne.new(i[0], 36); v.add_child(l); l.pressed.connect(func() -> void: _titre_choix(i[1], continuer))
+	for i in L: var l := Ligne.new(i[0], 36); l.custom_minimum_size.y = 82.0 if L.size() < 5 else 72.0; v.add_child(l); l.pressed.connect(func() -> void: _titre_choix(i[1], continuer))
 func _titre_choix(c: String, cont: bool) -> void:
 	match c:
 		"reglages": reglages(func() -> void: titre(cont))
 		"credits": credits(func() -> void: titre(cont))
+		"chap3":
+			if cont and not G.sv.has("autre"): confirme("Aller au chapitre III ?", "Ta partie des chapitres I et II est gardée. Tu la retrouves depuis cet écran.", "Y aller", func() -> void: ferme(); choix.emit("chap3"), func() -> void: titre(cont))
+			else: ferme(); choix.emit("chap3")
 		"nouvelle":
 			if cont: confirme("Recommencer depuis le début ?", "Ta partie en cours sera effacée.", "Recommencer", func() -> void: ferme(); choix.emit("nouvelle"), func() -> void: titre(cont))
 			else: ferme(); choix.emit("nouvelle")

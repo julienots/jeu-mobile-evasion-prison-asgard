@@ -37,7 +37,7 @@ def bois():
     r=np.random.default_rng(12);W=r.uniform(.75,1.3,7);W/=W.sum();B=np.r_[0,np.cumsum(W)];pl=np.clip(np.searchsorted(B,xx,side='right')-1,0,6);t=(xx-B[pl])/W[pl]
     dec=r.random(7);T=r.random(7);H=np.zeros((N,N),np.float32);wv=fft(13,3,1,8,(1.,.6))*.012;g=np.zeros((N,N),np.float32)
     for i in range(7):
-        s=fft(20+i,1.25,2,512,(.55,11)); v=np.sin((t*(5+3*T[i])+wv*22+fft(40+i,3,1,10,(1,2.))*.45)*6.283);g=np.where(pl==i,s*.5+v*.55,g)
+        s=fft(20+i,1.25,2,512,(.55,11)); v=np.sin((t*(5+3*T[i])+wv*11+fft(40+i,3,1,10,(1,2.))*.45)*6.283);g=np.where(pl==i,s*.5+v*.55,g)
     n=u(g);bord=np.minimum(t,1-t)*W[pl]*N;j=ss(1.5,9,bord);bout=((yy+dec[pl])%1)*N;bout=np.minimum(bout,N-bout);j2=ss(1.0,5,bout)
     return n,T[pl],j*j2,np.minimum(ss(0,26,bord),1)
 g,t,j,rd=bois();c=ramp(np.clip(g*.72+t*.36,0,1),(0,'#1f1712'),(.35,'#3a2b20'),(.7,'#5a4533'),(1,'#7d6550'));gris=(u(fft(60,2.3,2,60))*.38)[...,None];c=c*(1-gris)+hexc('#6d675d')*(.55+.45*g[...,None])*gris
@@ -67,7 +67,7 @@ def glace():
     wx,wy=fft(81,2.6,1,60)*26,fft(82,2.6,1,60)*26
     def W(x):return ndi.map_coordinates(x,[(yy*N+wy)%N,(xx*N+wx)%N],order=1,mode='grid-wrap')
     f=np.zeros((N,N),np.float32)
-    for s,(lo,hi,w,e_) in zip((83,84,85),((1,9,1.,.030),(3,20,.7,.032),(8,46,.4,.04))):f=np.maximum(f,w*np.exp(-np.abs(W(fft(s,2.2,lo,hi)))/e_))
+    for s,(lo,hi,w,e_) in zip((83,84,85),((1,9,1.,.07),(3,20,.75,.06),(8,46,.45,.06))):f=np.maximum(f,w*np.exp(-np.abs(W(fft(s,2.2,lo,hi)))/e_))
     b=u(W(fft(86,2.6,1,60)));g=u(fft(87,1.0,20,512));return f,b,g
 f,b,g=glace();c=ramp(np.clip(b*.75+g*.2,0,1),(0,'#7fa09f'),(.35,'#a4bfbd'),(.7,'#cfdcd8'),(1,'#f1f3ee'));q=np.clip(f,0,1)[...,None];c=c*(1-q*.55)+hexc('#f7f8f4')*q*.55
 pose(c,nrm((b*.9-f*.35+g*.10)*2.6,1.8),np.dstack([.8+.2*b,.16+.5*np.clip(b-.45,0,1)+.2*g+f*.2,np.zeros((N,N))]))

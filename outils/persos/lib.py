@@ -99,7 +99,7 @@ def join(objs,name):
 def recalc(o):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
-def newuv(o,smart=None):
+def newuv(o,smart=None,angle=1.15):
     """UV 'bake' : islands existants + projection auto des parties ajoutées, empaquetés"""
     m=o.data; 
     if 'UVMap' not in m.uv_layers: m.uv_layers.new(name='UVMap')
@@ -110,7 +110,7 @@ def newuv(o,smart=None):
     if smart is not None:
         sel=np.zeros(len(m.polygons),bool); sel[smart]=True
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
-        m.polygons.foreach_set('select',sel); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=.004); bpy.ops.object.mode_set(mode='OBJECT')
+        m.polygons.foreach_set('select',sel); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.smart_project(angle_limit=angle,island_margin=.004); bpy.ops.object.mode_set(mode='OBJECT')
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.004,rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
 # ---- noeuds

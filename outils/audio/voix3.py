@@ -4,7 +4,7 @@ import json,sys,os,re,unicodedata,zlib,numpy as np,scipy.signal as S,soundfile a
 import dsp,voix; from dsp import *; from voix import shift,chuchote,eq,pad,lent
 from difflib import SequenceMatcher
 T3=json.load(open('/home/user/millionieme-hiver/jeu/assets/textes3.json'));B3='/opt/tk/voix/brut3/';os.makedirs(B3,exist_ok=True)
-VO={'aube':'F3','halvar':'M4','liv':'F1','enfant':'F4','maud':'F2','orm':'M3','vieux':'M1','vieille':'F5','femme':'F5','homme':'M1','garde':'M5','fin':'M2'}
+VO={'aube':'F3','halvar':'M4','liv':'F4','enfant':'F2','maud':'F2','orm':'M3','vieux':'M1','vieille':'F5','femme':'F5','homme':'M1','garde':'M5','fin':'M2'}
 VI={'aube':.76,'halvar':.84,'liv':.84,'enfant':.95,'maud':.80,'orm':.84,'vieux':.74,'vieille':.70,'femme':.84,'homme':.86,'garde':.80,'fin':.70}
 # scène : (vitesse x, demi-tons, effort -1 murmure .. +1 crié)
 def jeu(k,r):
@@ -29,7 +29,7 @@ DIT={}   # texte prononcé quand la synthèse bute (l'affiché ne change pas)
 if os.path.exists(B3+'dit.json'): DIT=json.load(open(B3+'dit.json'))
 c_=lambda t:re.sub(r' +',' ',re.sub(r'[^a-z0-9 ]',' ',unicodedata.normalize('NFD',t.lower()).encode('ascii','ignore').decode())).strip()
 def cles():
-    f=sys.argv[2].split(',') if len(sys.argv)>2 else None
+    f=sys.argv[2].split(',') if len(sys.argv)>2 and sys.argv[2]!='reste' else None
     return [k for k in T3 if f is None or any(k.startswith(x) for x in f)]
 def entends(W,x,sr):
     y=S.resample_poly(x,16000,sr).astype('float32');return ' '.join(g.text for g in W.transcribe(np.r_[np.zeros(3000,'f4'),y,np.zeros(6000,'f4')],language='fr',beam_size=3)[0]).strip()
@@ -37,6 +37,7 @@ def brut(prises=4):
     from supertonic import TTS; from faster_whisper import WhisperModel
     T=TTS(intra_op_num_threads=2);W=WhisperModel('small',compute_type='int8',cpu_threads=2);R=json.load(open(B3+'brut.json')) if os.path.exists(B3+'brut.json') else {}
     for k in cles():
+        if 'reste' in sys.argv and os.path.exists(B3+k+'.wav'): continue
         r,t=T3[k];d=DIT.get(k,t);v=VI[r]*jeu(k,r)[0];best=(-1,)
         for q in range(prises):
             np.random.seed(31+q*17);w,_=T.synthesize(d,T.get_voice_style(VO[r]),lang='fr',total_steps=24,speed=max(v,.7));x=w.squeeze().astype(float);x=lent(x,T.sample_rate,min(1,v/.7)*(.92 if len(d)<14 else 1))
@@ -44,6 +45,7 @@ def brut(prises=4):
             if s>best[0]: best=(s,x,h)
             if s>.985: break
         sf.write(B3+k+'.wav',best[1],T.sample_rate);R[k]=[round(best[0],2),best[2]]
+        json.dump(R,open(B3+'brut.json','w'),ensure_ascii=False,indent=0)
         if best[0]<.93: print(k,round(best[0],2),d,'|',best[2],flush=True)
     json.dump(R,open(B3+'brut.json','w'),ensure_ascii=False,indent=0);print('brut',len(R),'moyenne',round(np.mean([a[0] for a in R.values()]),3))
 def tremble_(x,f=5.4,p=.012,a=.16):

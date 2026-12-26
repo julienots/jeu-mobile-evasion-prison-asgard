@@ -9,12 +9,14 @@ func _ready() -> void:
 	for x in a: if x.begins_with("--balises="): G.sv.balises = range(int(x.trim_prefix("--balises=")))
 	for x in a: if x.begins_with("--pos="): G.sv.pos = Array(x.trim_prefix("--pos=").split_floats(","))
 	for x in a: if x.begins_with("--univ="): G.sv.univ = int(x.trim_prefix("--univ=")); G.sv.pouv = ["main", "rayon", "pas", "ombre"].slice(0, G.sv.univ + 1) if G.sv.univ < 4 else ["main", "rayon", "pas", "ombre", "nom"]; G.sv.stade = int(G.sv.univ); G.sv.vus = [1, 2, 3, 4]; G.sv.arrivee = false; G.sv.boss = true; G.sv.force = 1.4
+	for x in a: if x.begins_with("--m3="): G.sv.m3 = int(x.trim_prefix("--m3=")); G.sv.chap3 = true; G.sv.foy = range([0, 0, 1, 2, 3, 4, 5, 5][clampi(int(G.sv.m3), 0, 7)]); G.sv.force = 1.5; G.sv.pv_max = 130.0 + 15 * G.sv.foy.size(); G.sv.regard = 10.0 + 12 * int(G.sv.m3); G.sv.fini3 = int(G.sv.m3) >= 7
 	for x in a: if x.begins_with("--cine="): G.sv.cine = x.trim_prefix("--cine=")
 	for x in a: if x.begins_with("--souv="): G.sv.souvenirs = range(int(x.trim_prefix("--souv="))); G.sv.defis = range(5)
 	if "--boss" in a: G.sv.boss = true; G.sv.balises = [0, 1, 2]
 	if "--essai" in a or "--bot" in a: bot = load("res://tools/bot.gd").new(); add_child(bot)
 	if "--duel" in a: var du: Node = load("res://tools/duel.gd").new(); du.ui = ui; add_child(du)
 	if "--bot2" in a: var b2: Node = load("res://tools/bot2.gd").new(); b2.ui = ui; b2.main = self; add_child(b2)
+	if "--bot3" in a: var b3: Node = load("res://tools/bot3.gd").new(); b3.ui = ui; b3.main = self; add_child(b3)
 	if et != "": await _charge(true); G.sv.etape = et; aller(et); return
 	await _studio(); await _charge(false); titre()
 func _studio() -> void:
@@ -52,7 +54,12 @@ func _choix(c: String) -> void:
 	match c:
 		"titre": titre()
 		"nouvelle": G.nouvelle(); aller("film")
-		"continuer", "relever", "suite": aller(G.sv.etape)
+		"continuer", "relever", "suite":
+			if int(G.sv.fin) >= 0 and not G.sv.chap3: chapitre3()
+			else: aller(G.sv.etape)
+		"chap3":
+			if not G.sv.has("avant"): G.sv.avant = [G.sv.etape, G.sv.pos]
+			chapitre3()
 func aller(et: String) -> void:
 	await ui.fondu(1, .5 if niv else .01); await _vide()
 	if et == "cine" and G.sv.cine == "": et = "univers"
@@ -62,6 +69,7 @@ func aller(et: String) -> void:
 		"prison": niv = NivGeole.new(); add_child(niv); await _prechauffe(); ui.fondu(0, 1.2)
 		"ile", "nuit": niv = load("res://scripts/niv_ile.gd").new(); add_child(niv); await _prechauffe(); ui.fondu(0, 1.4)
 		"univers": niv = NivUnivers.new(clampi(int(G.sv.univ), 1, 4)); add_child(niv); await _prechauffe(); ui.fondu(0, .8); _entre(niv)
+		"ville": niv = NivVille.new(); add_child(niv); await _prechauffe(); await niv.pret_(); ui.fondu(0, 1.0); niv.commence()
 		"cine": niv = Cine.new(G.sv.cine); add_child(niv); niv.fini.connect(_apres_cine)
 func _entre(n: NivUnivers) -> void:
 	var p: String = G.sv.get("don", ""); var neuf: bool = G.sv.arrivee or not n.u in NivUnivers.liste(G.sv.vus); G.sv.arrivee = false; G.sv.etape = "univers"; G.sauve()
@@ -77,7 +85,11 @@ func _apres_cine(f: String) -> void:
 		"f4": G.sv.don = "pas"; G.sauve(); aller("univers")
 		"f5": G.sv.don = "ombre"; G.sauve(); aller("univers")
 		"f6": G.sv.don = "nom"; G.sauve(); aller("univers")
-		_: G.sv.etape = "univers"; G.sv.univ = 4; G.sauve(); titre()
+		_: chapitre3()
+func chapitre3() -> void:
+	# après les deux fins : le rocher, et la ville qui se chauffe contre lui
+	G.sv.etape = "ville"; G.sv.pos = []; G.sv.chap3 = true; if int(G.sv.m3) == 0: G.sv.force = maxf(1.35, float(G.sv.force)); G.sv.pv_max = maxf(130.0, float(G.sv.pv_max))
+	G.sauve(); aller("ville")
 func _geole(depuis: bool) -> void:
 	ui.noir.color.a = 1; await _vide(); G.sv.etape = "cellule"; niv = NivGeole.new(); add_child(niv); await _prechauffe(); niv.film_fin(depuis)
 func _prechauffe() -> void:

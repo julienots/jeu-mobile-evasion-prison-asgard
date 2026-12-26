@@ -64,7 +64,7 @@ occ=[] # x,z,rayon
 def libre(x,z,r): return all((x-a)**2+(z-b)**2>(r+c)**2 for a,b,c in occ)
 for n,x,z,a in LIEUX["foyers"]: occ.append((x,z,15))
 for n,x,z in LIEUX["beffrois"]: occ.append((x,z,13))
-occ+=[(-30,-398,46),(-30,-330,36),(20,322,22),(-292,88,15),(0,0,50),(-318,40,20)]
+occ+=[(-30,-398,46),(-30,-330,36),(20,322,22),(-292,88,15),(0,0,50),(-322,54,27),(50,318,22),(40,300,14)]
 def quartier(x,z):
     b=min(range(5),key=lambda i:math.hypot(x-Q[i][0],z-Q[i][1])*(1.25 if i==0 else 1)); return b
 O=[] # [module, x,y,z, rot(rad), echelle, quartier, teinte]
@@ -89,6 +89,13 @@ for q,l in RINGS:
                 # façade (-Z local) vers la rue : direction rue = -cote*(cos,sin)
                 dx,dz=-cote*math.cos(t),-cote*math.sin(t); ajoute(m,x,z,math.atan2(-dx,-dz)+R.uniform(-.05,.05),s)
             a+=da
+# seconde rangée : cours et ruelles, plus serré près du centre
+for i in range(9000):
+    r=R.uniform(70,424)**1.0; t=R.uniform(0,2*math.pi); x,z=r*math.cos(t),r*math.sin(t); k=quartier(x,z)
+    if len(O)>700: break
+    m=R.choice([q for q in MIX[k] if q not in("v_halle","v_cheminee")]); s=R.uniform(.9,1.2); ex,ez=emp(m)
+    if rue(x,z)<max(ex,ez)*s+1.2 or h_at(x,z)<-40 or h_at(x+14*math.cos(t),z+14*math.sin(t))<-40: continue
+    a=t+R.choice([0,math.pi/2,math.pi,-math.pi/2])+R.uniform(-.25,.25); ajoute(m,x,z,-a+math.pi/2,s)
 print('bâtiments',len(O))
 H=aplatit(H,pads); H=aplatit(H,plats)
 # remparts et portes
@@ -103,7 +110,7 @@ while a<336:
 print('remparts',n)
 for nom,x,z,a in LIEUX["foyers"]: O.append(["v_foyer",x,0,z,a,1.0,quartier(x,z)])
 for nom,x,z in LIEUX["beffrois"]: O.append(["v_beffroi",x,0,z,math.atan2(x,z),1.0,quartier(x,z)])
-O+= [["v_socle",0,0,0,0,1.0,0],["v_palais",-30,0,-398,math.pi,1.0,4],["v_grandecloche",-30,0,-352,0,1.0,4],["v_serre",20,0,322,math.pi,1.35,2],["v_tour_penchee",-292,0,88,2.2,1.0,3]]
+O+= [["v_socle",0,0,0,0,1.0,0],["v_palais",-30,0,-398,math.pi,1.0,4],["v_grandecloche",-30,0,-352,0,1.0,4],["v_serre",20,0,322,math.pi,1.35,2]]  # la tour penchée est posée par l'histoire
 # quais et navires
 QU=[-116,-66,40,96,146]
 quais=[]

@@ -3,7 +3,7 @@ extends Node
 signal sous_titre(t: String, duree: float)
 const VERSION := 1
 var sv := {}
-const DEF := {"version": VERSION, "etape": "film", "pos": [], "pv_max": 100.0, "force": 1.0, "eclats": 0, "souvenirs": [], "defis": [], "balises": [], "camps": [], "boss": false, "aide": 0, "film_vu": false, "intro_vue": false, "pont": 0, "temps": 0.0, "univ": 0, "vus": [], "mondes": {}, "juges": [], "pouv": [], "stade": 0, "memoires": [], "cine": "", "arrivee": true, "fin": -1}
+const DEF := {"version": VERSION, "etape": "film", "pos": [], "pv_max": 100.0, "force": 1.0, "eclats": 0, "souvenirs": [], "defis": [], "balises": [], "camps": [], "boss": false, "aide": 0, "film_vu": false, "intro_vue": false, "pont": 0, "temps": 0.0, "univ": 0, "vus": [], "mondes": {}, "juges": [], "pouv": [], "stade": 0, "memoires": [], "cine": "", "arrivee": true, "fin": -1, "m3": 0, "foy": [], "regard": 8.0, "braises": 0, "rangs": {}, "lant": [], "beff": [], "adieux": [], "courses": {}, "tenu": "", "fini3": false, "aide_halvar": 0, "aide_colosse": 0, "urg": 0, "chap3": false}
 var rg := {"musique": 0.8, "effets": 1.0, "vibration": true, "sensib": 1.0, "sous_titres": true, "lumiere": 1.0, "qualite": 1, "ips": 60, "gaucher": false}
 var heros: Node3D; var cam: Node; var ui: Node; var niveau: Node
 var _sons := {}; var _pool: Array[AudioStreamPlayer] = []; var _pool3: Array[AudioStreamPlayer3D] = []

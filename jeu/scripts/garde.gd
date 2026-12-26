@@ -3,7 +3,7 @@ class_name Garde extends CharacterBody3D
 signal tombe(g)
 const T := {"lance": [46.0, 1.24, 4.2, 14.0, 25.0], "bouclier": [66.0, 1.28, 2.9, 12.0, 30.0], "lanceur": [34.0, 1.2, 15.0, 11.0, 18.0], "colosse": [125.0, 1.78, 4.4, 16.0, 80.0]}
 var h: Humain; var type := "lance"; var etat := "garde"; var t := 0.0; var pv := 46.0; var pvm := 46.0; var portee := 4.2; var deg := 14.0; var lueur_v := 12.0; var rayon := .5; var niveau: Node; var ech := 1.24
-var arme: Node3D; var ecu: Node3D; var poste := Vector3.ZERO; var ronde: Array = []; var _ri := 0; var _att := 0.0; var _porte := false; var _an := ""; var jeton := false; var _cote := 1.0; var _dc := 0.0; var posture := 0.0; var recul := Vector3.ZERO; var vue := 17.0; var eveille := false; var _navv := Vector3.ZERO; var cible_h: Heros; var vmul := 1.0; var _barre := 0.0
+var arme: Node3D; var ecu: Node3D; var poste := Vector3.ZERO; var ronde: Array = []; var _ri := 0; var _att := 0.0; var _porte := false; var _an := ""; var jeton := false; var _cote := 1.0; var _dc := 0.0; var posture := 0.0; var recul := Vector3.ZERO; var vue := 17.0; var eveille := false; var _navv := Vector3.ZERO; var cible_h: Heros; var vmul := 1.0; var mat_i := "or"; var son_i := "impact_armure"; var son_m := "garde_mort"; var son_a := "garde_alerte"; var c_ecl := Color(1, .8, .4); var _barre := 0.0
 static func cree(ty: String, p: Vector3, yaw: float, niv: Node) -> Garde:
 	var g := Garde.new(); g.type = ty; g.niveau = niv; var d: Array = T[ty]; g.pv = d[0]; g.pvm = d[0]; g.ech = d[1]; g.portee = d[2]; g.deg = d[3]; g.poste = p; niv.add_child(g); g.global_position = p; g.rotation.y = yaw; g.reset_physics_interpolation(); return g
 func _ready() -> void:
@@ -23,7 +23,7 @@ func _tourne(v: Vector3, k: float, dt: float) -> void:
 	if Vector2(v.x, v.z).length() > .05: rotation.y = lerp_angle(rotation.y, atan2(-v.x, -v.z), 1.0 - exp(-k * dt))
 func reveille(son := true) -> void:
 	if eveille or etat == "mort": return
-	eveille = true; change("approche"); if son: G.son("garde_alerte", global_position, -2)
+	eveille = true; change("approche"); if son: G.son(son_a, global_position, -2)
 	for g in get_tree().get_nodes_in_group("cible"):
 		if g is Garde and not g.eveille and g.global_position.distance_to(global_position) < 13: g.reveille(false)
 func _physics_process(dt: float) -> void:
@@ -99,7 +99,7 @@ func _attaque() -> void:
 var _prep := .6; var _im := .2
 func _eclat() -> void:
 	# l'éclat d'or qui prévient
-	var p := h.os_monde("hand_r") if _an != "Shield_Dash" else h.os_monde("hand_l"); Fx.etincelles(niveau, p, 6, Color(1, .8, .4), 2.5); Fx.lumiere(niveau, p, Color(1, .78, .4), 2.6, 5, .4); h.set_p("lisere", 1.1); G.son("lance_vent", global_position, -10, 1.5)
+	var p := h.os_monde("hand_r") if _an != "Shield_Dash" else h.os_monde("hand_l"); Fx.etincelles(niveau, p, 6, c_ecl, 2.5); Fx.lumiere(niveau, p, c_ecl, 2.6, 5, .4); h.set_p("lisere", 1.1); G.son("lance_vent", global_position, -10, 1.5)
 func _coups(av: Vector3, l: float, u: Vector3, dt: float) -> Vector3:
 	# préparation étirée : l'animation ralentit avant l'impact pour qu'on puisse lire le coup
 	var v := Vector3.ZERO; var pr := _im * .55
@@ -135,14 +135,14 @@ func frappe(d: float, de: Vector3, ty: String) -> bool:
 		if posture >= 48: pare(); G.son("parade", p, 0, .7)
 		return true
 	if etat == "brise": d *= 1.5
-	pv -= d; _barre = 3.0; h.flash = 1.0; Fx.impact(niveau, p, -u, "or", 1.0 if ty == "leger" else 1.7); G.son("impact_armure", p, 0 if ty == "leger" else 3, 1.0 if ty == "leger" else .8); posture += d
+	pv -= d; _barre = 3.0; h.flash = 1.0; Fx.impact(niveau, p, -u, mat_i, 1.0 if ty == "leger" else 1.7); G.son(son_i, p, 0 if ty == "leger" else 3, 1.0 if ty == "leger" else .8); posture += d
 	if pv <= 0: _meurt(u, ty); return true
 	if type == "colosse" and ty != "lourd" and posture < 42: return true
 	if ty == "lourd" and type != "colosse": change("terre"); recul = u * 13; h.joue("Hit_Knockback", .05, 1.0, true)
 	else: posture = 0.0 if type == "colosse" else posture; change("touche"); recul = u * (4.5 if ty == "leger" else 9.0); h.joue(["Hit_Chest", "Hit_Head"].pick_random(), .04, .85, true)
 	h.set_p("lisere", .25); return true
 func _meurt(u: Vector3, ty: String) -> void:
-	change("mort"); collision_layer = 0; collision_mask = 1; velocity = u * (6 if ty == "leger" else 14) + Vector3(0, 3 if ty != "leger" else 0, 0); h.set_p("c_lueur", Color(1, .72, .3)); h.joue("Death01", .06, 1.35, true); G.son("garde_mort", global_position, 0); G.sv.morts = int(G.sv.get("morts", 0)) + 1; tombe.emit(self)
+	change("mort"); collision_layer = 0; collision_mask = 1; velocity = u * (6 if ty == "leger" else 14) + Vector3(0, 3 if ty != "leger" else 0, 0); h.set_p("c_lueur", Color(1, .72, .3)); h.joue("Death01", .06, 1.35, true); G.son(son_m, global_position, 0); G.sv.morts = int(G.sv.get("morts", 0)) + 1; tombe.emit(self)
 func _lueurs() -> void:
 	var o := Orbe.new(); o.v = lueur_v * (2.5 if type == "colosse" else 1.0); niveau.add_child(o); o.global_position = global_position + Vector3(0, .8, 0); Fx.etincelles(niveau, global_position + Vector3(0, .6, 0), 26, Color(1, .75, .35), 5); Fx.lumiere(niveau, global_position + Vector3(0, 1, 0), Color(1, .75, .35), 3, 7, .8)
 class Javelot extends Node3D:

@@ -37,3 +37,34 @@ environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 textures/default_filters/anisotropic_filtering_level=2
 limits/opengl/max_lights_per_object=6
 limits/opengl/max_renderable_lights=24
+
+[shader_globals]
+
+foyer_0={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
+foyer_1={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
+foyer_2={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
+foyer_3={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
+foyer_4={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
+nuit_v={
+"type": "float",
+"value": 0.0
+}
+neige_v={
+"type": "float",
+"value": 1.0
+}

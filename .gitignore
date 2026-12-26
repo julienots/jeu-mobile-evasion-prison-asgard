@@ -1,0 +1,16 @@
+# privé : clé de signature, jamais en ligne
+cle/
+cle-a-garder.zip
+*.keystore
+*.jks
+LISEZMOI-cle*
+# trop lourd pour git, ou régénérable
+*.apk
+*.idsig
+*.aab
+*-sources.zip
+jeu/.godot/
+__pycache__/
+*.pyc
+*.blend1
+*.tmp

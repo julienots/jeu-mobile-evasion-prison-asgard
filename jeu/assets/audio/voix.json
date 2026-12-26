@@ -1,0 +1,142 @@
+{
+ "film_1": {
+  "fichier": "voix_film_1.wav",
+  "duree": 8.06,
+  "parole": 4.869,
+  "role": "greffiere",
+  "texte": "Il éteignait les étoiles, pour écouter le silence."
+ },
+ "film_2": {
+  "fichier": "voix_film_2.wav",
+  "duree": 8.38,
+  "parole": 5.152,
+  "role": "greffiere",
+  "texte": "Nous avons envoyé nos armées. Il n'en est rien resté."
+ },
+ "film_3": {
+  "fichier": "voix_film_3.wav",
+  "duree": 7.14,
+  "parole": 3.792,
+  "role": "greffiere",
+  "texte": "Alors, les quatre juges d'Asgard se sont levés."
+ },
+ "film_4a": {
+  "fichier": "voix_film_4a.wav",
+  "duree": 3.3,
+  "parole": 0.861,
+  "role": "sonneur",
+  "texte": "Ton Poing."
+ },
+ "film_4b": {
+  "fichier": "voix_film_4b.wav",
+  "duree": 3.06,
+  "parole": 0.944,
+  "role": "jardiniere",
+  "texte": "Ton Pas."
+ },
+ "film_4c": {
+  "fichier": "voix_film_4c.wav",
+  "duree": 2.86,
+  "parole": 0.81,
+  "role": "orfevre",
+  "texte": "Ton Ombre."
+ },
+ "film_4d": {
+  "fichier": "voix_film_4d.wav",
+  "duree": 3.88,
+  "parole": 0.69,
+  "role": "greffiere",
+  "texte": "Ton Nom."
+ },
+ "film_5": {
+  "fichier": "voix_film_5.wav",
+  "duree": 9.18,
+  "parole": 6.269,
+  "role": "greffiere",
+  "texte": "La mort serait une grâce. Nous te condamnons, à un million d'hivers."
+ },
+ "film_8": {
+  "fichier": "voix_film_8.wav",
+  "duree": 3.2,
+  "parole": 1.25,
+  "role": "lueur",
+  "texte": "Réveille-toi."
+ },
+ "lueur_1": {
+  "fichier": "voix_lueur_1.wav",
+  "duree": 2.08,
+  "parole": 0.782,
+  "role": "lueur",
+  "texte": "Tire."
+ },
+ "lueur_2": {
+  "fichier": "voix_lueur_2.wav",
+  "duree": 2.76,
+  "parole": 0.774,
+  "role": "lueur",
+  "texte": "Encore."
+ },
+ "lueur_3": {
+  "fichier": "voix_lueur_3.wav",
+  "duree": 3.12,
+  "parole": 0.941,
+  "role": "lueur",
+  "texte": "La dernière."
+ },
+ "lueur_4": {
+  "fichier": "voix_lueur_4.wav",
+  "duree": 3.68,
+  "parole": 1.519,
+  "role": "lueur",
+  "texte": "Ils ont peur de toi."
+ },
+ "lueur_5": {
+  "fichier": "voix_lueur_5.wav",
+  "duree": 2.06,
+  "parole": 0.739,
+  "role": "lueur",
+  "texte": "Saute."
+ },
+ "lueur_6": {
+  "fichier": "voix_lueur_6.wav",
+  "duree": 3.22,
+  "parole": 1.411,
+  "role": "lueur",
+  "texte": "Un soleil de moins."
+ },
+ "lueur_7": {
+  "fichier": "voix_lueur_7.wav",
+  "duree": 6.64,
+  "parole": 4.742,
+  "role": "lueur",
+  "texte": "Le Sonneur garde ton Poing. Va le reprendre."
+ },
+ "boss_1": {
+  "fichier": "voix_boss_1.wav",
+  "duree": 5.5,
+  "parole": 2.435,
+  "role": "sonneur",
+  "texte": "Le rocher s'est levé. Sonnez !"
+ },
+ "boss_2": {
+  "fichier": "voix_boss_2.wav",
+  "duree": 4.62,
+  "parole": 1.261,
+  "role": "sonneur",
+  "texte": "Tu n'as plus de nom."
+ },
+ "boss_3": {
+  "fichier": "voix_boss_3.wav",
+  "duree": 3.88,
+  "parole": 1.222,
+  "role": "sonneur",
+  "texte": "Asgard a froid."
+ },
+ "boss_mort": {
+  "fichier": "voix_boss_mort.wav",
+  "duree": 3.7,
+  "parole": 0.819,
+  "role": "sonneur",
+  "texte": "Mon soleil."
+ }
+}

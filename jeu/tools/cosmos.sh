@@ -1,0 +1,3 @@
+#!/bin/bash
+# cosmos.sh sortie largeur args…
+cd "$(dirname "$0")/.."; o=$1; w=$2; shift 2; h=$((w*9/20)); XDG_DATA_HOME=/tmp/hc_$$ OMP_NUM_THREADS=1 timeout ${MAX:-240} xvfb-run -a godot --path . --rendering-method gl_compatibility --resolution ${w}x${h} --fixed-fps ${FPS:-30} res://tools/cosmos.tscn -- --o=$o "$@" 2>&1 | grep -v "ALSA\|leaked\|in use\|Leaked\|cleanup\|at: \|^$\|Godot Engine\|OpenGL\|audio\|WARNING" | head -${N:-40}; rm -rf /tmp/hc_$$

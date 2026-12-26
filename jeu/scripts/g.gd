@@ -1,0 +1,114 @@
+extends Node
+# État global : sauvegarde, réglages, audio, secousses, temps
+signal sous_titre(t: String, duree: float)
+const VERSION := 1
+var sv := {}
+const DEF := {"version": VERSION, "etape": "film", "pos": [], "pv_max": 100.0, "force": 1.0, "eclats": 0, "souvenirs": [], "defis": [], "balises": [], "camps": [], "boss": false, "aide": 0, "film_vu": false, "intro_vue": false, "pont": 0, "temps": 0.0, "univ": 0, "vus": [], "mondes": {}, "juges": [], "pouv": [], "stade": 0, "memoires": [], "cine": "", "arrivee": true, "fin": -1}
+var rg := {"musique": 0.8, "effets": 1.0, "vibration": true, "sensib": 1.0, "sous_titres": true, "lumiere": 1.0, "qualite": 1, "ips": 60, "gaucher": false}
+var heros: Node3D; var cam: Node; var ui: Node; var niveau: Node
+var _sons := {}; var _pool: Array[AudioStreamPlayer] = []; var _pool3: Array[AudioStreamPlayer3D] = []
+var _mus: Array[AudioStreamPlayer] = []; var _mi := 0; var mus_nom := ""; var _amb: AudioStreamPlayer; var _voix: AudioStreamPlayer
+var secousse := 0.0; var _arret := 0.0; var test := false
+var ralenti := 1.0
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	test = "--bot" in OS.get_cmdline_user_args() or "--essai" in OS.get_cmdline_user_args()
+	for b in ["Musique", "Effets", "Voix"]:
+		AudioServer.add_bus(); var i := AudioServer.bus_count - 1; AudioServer.set_bus_name(i, b); AudioServer.set_bus_send(i, "Master")
+	var lim := AudioEffectHardLimiter.new(); lim.ceiling_db = -1.0; lim.pre_gain_db = -3.0; AudioServer.add_bus_effect(0, lim)
+	for b in ["Musique", "Effets"]: # la voix passe devant : musique et fracas s'effacent sous elle
+		var cp := AudioEffectCompressor.new(); cp.sidechain = "Voix"; cp.threshold = -34.0; cp.ratio = 3.0 if b == "Musique" else 2.0; cp.attack_us = 15000.0; cp.release_ms = 450.0; AudioServer.add_bus_effect(AudioServer.get_bus_index(b), cp)
+	var rv := AudioEffectReverb.new(); rv.room_size = .75; rv.wet = .16; rv.dry = 1.0; rv.damping = .6; AudioServer.add_bus_effect(AudioServer.get_bus_index("Effets"), rv)
+	for i in 14: var p := AudioStreamPlayer.new(); p.bus = "Effets"; add_child(p); _pool.append(p)
+	for i in 18: var p3 := AudioStreamPlayer3D.new(); p3.bus = "Effets"; p3.unit_size = 9.0; p3.max_distance = 90.0; add_child(p3); _pool3.append(p3)
+	for i in 2: var m := AudioStreamPlayer.new(); m.bus = "Musique"; m.volume_db = -60; add_child(m); _mus.append(m)
+	_amb = AudioStreamPlayer.new(); _amb.bus = "Effets"; add_child(_amb)
+	_voix = AudioStreamPlayer.new(); _voix.bus = "Voix"; add_child(_voix)
+	for f in ResourceLoader.list_directory("res://assets/audio"):
+		if not (f.ends_with(".wav") or f.ends_with(".ogg")): continue
+		var n := f.get_basename(); var c := n; var u := n.rfind("_")
+		if u > 0 and n.substr(u + 1).is_valid_int() and not n.begins_with("voix"): c = n.substr(0, u)
+		if not _sons.has(c): _sons[c] = []
+		_sons[c].append("res://assets/audio/" + f)
+	charge(); applique()
+func charge() -> void:
+	sv = DEF.duplicate(true)
+	for f in ["user://partie.json", "user://partie.bak"]:
+		if FileAccess.file_exists(f):
+			var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(f))
+			if d is Dictionary and d.get("version", 0) == VERSION and d.has("etape"):
+				for k in d: sv[k] = d[k]
+				break
+	if FileAccess.file_exists("user://reglages.json"):
+		var r: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://reglages.json"))
+		if r is Dictionary:
+			for k in r:
+				if rg.has(k): rg[k] = r[k]
+func sauve() -> void:
+	if heros and is_instance_valid(heros) and heros.is_inside_tree() and niveau and niveau.get("sauve_pos"): sv.pos = [heros.global_position.x, heros.global_position.y, heros.global_position.z]
+	var t := JSON.stringify(sv); var f := FileAccess.open("user://partie.tmp", FileAccess.WRITE)
+	if f == null: return
+	f.store_string(t); f.close(); var d := DirAccess.open("user://")
+	if d.file_exists("partie.json"): d.rename("partie.json", "partie.bak")
+	d.rename("partie.tmp", "partie.json")
+func nouvelle() -> void:
+	var iv: bool = sv.intro_vue; var fv: bool = sv.film_vu; sv = DEF.duplicate(true); sv.intro_vue = iv; sv.film_vu = fv; sauve()
+func sauve_rg() -> void:
+	var f := FileAccess.open("user://reglages.json", FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify(rg)); f.close()
+	applique()
+func applique() -> void:
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Musique"), linear_to_db(maxf(.0001, rg.musique)))
+	for b in ["Effets", "Voix"]: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(b), linear_to_db(maxf(.0001, rg.effets)))
+	Engine.max_fps = int(rg.ips); var v := get_viewport(); var q := int(rg.qualite)
+	v.scaling_3d_scale = [.62, .8, 1.0][q]; v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][q], true)
+	v.mesh_lod_threshold = [3.0, 1.6, 1.0][q]
+	if niveau and is_instance_valid(niveau) and niveau.has_method("qualite"): niveau.qualite(q)
+func a_son(n: String) -> bool: return _sons.has(n)
+func son(n: String, pos: Variant = null, db := 0.0, ton := 1.0, var_ton := .06) -> void:
+	if not _sons.has(n): return
+	var st: AudioStream = load(_sons[n].pick_random()); var pt := ton * randf_range(1.0 - var_ton, 1.0 + var_ton)
+	if pos is Vector3:
+		var best: AudioStreamPlayer3D = _pool3[0]
+		for p in _pool3:
+			if not p.playing: best = p; break
+		best.stream = st; best.volume_db = db; best.pitch_scale = pt; best.global_position = pos; best.play()
+	else:
+		var b2: AudioStreamPlayer = _pool[0]
+		for p in _pool:
+			if not p.playing: b2 = p; break
+		b2.stream = st; b2.volume_db = db; b2.pitch_scale = pt; b2.play()
+func voix(n: String, texte := "", mini := 1.8) -> float:
+	var d := mini
+	if _sons.has("voix_" + n): _voix.stream = load(_sons["voix_" + n][0]); _voix.play(); d = maxf(mini, _voix.stream.get_length() + .5)
+	if texte != "" and rg.sous_titres: sous_titre.emit(texte, d)
+	return d
+func musique(n: String, fondu := 2.0, boucle := true) -> void:
+	if n == mus_nom: return
+	mus_nom = n; var o := _mus[_mi]; _mi = 1 - _mi; var a := _mus[_mi]
+	var t := create_tween().set_parallel(); t.tween_property(o, "volume_db", -60.0, fondu)
+	t.chain().tween_callback(func() -> void: if o != _mus[_mi]: o.stop())
+	if n != "" and _sons.has(n):
+		var s: AudioStream = load(_sons[n][0]); if s is AudioStreamOggVorbis: s.loop = boucle
+		a.stream = s; a.volume_db = -40.0 if fondu > .1 else 0.0; a.play(); create_tween().tween_property(a, "volume_db", 0.0, maxf(fondu, .05)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+func ambiance(n: String, db := -6.0) -> void:
+	if n == "" or not _sons.has(n): _amb.stop(); return
+	var s: AudioStream = load(_sons[n][0]); if s is AudioStreamOggVorbis: s.loop = true
+	_amb.stream = s; _amb.volume_db = db; _amb.play()
+func tremble(f: float, vib := 0) -> void:
+	secousse = minf(1.4, maxf(secousse, f))
+	if vib > 0 and rg.vibration: Input.vibrate_handheld(vib)
+func arret(s: float) -> void: _arret = maxf(_arret, s)
+func _process(d: float) -> void:
+	var reel := d / maxf(Engine.time_scale, .001)
+	secousse = maxf(0.0, secousse - reel * 1.9 * (.35 + secousse))
+	if _arret > 0.0: _arret -= reel; Engine.time_scale = .04
+	else: Engine.time_scale = ralenti
+	if not get_tree().paused: sv.temps = float(sv.temps) + reel
+func _notification(w: int) -> void:
+	if w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		if not sv.is_empty() and not test:
+			sauve()
+			if ui and is_instance_valid(ui): ui.pause_auto()
+	elif w == NOTIFICATION_WM_GO_BACK_REQUEST and ui and is_instance_valid(ui): ui.retour()

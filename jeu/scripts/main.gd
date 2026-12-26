@@ -1,0 +1,91 @@
+extends Node
+# Déroulé : studio, chargement, titre, film, geôle, île
+const LORE := ["Il y a un million d'hivers, une étoile s'est éteinte sans bruit.", "Les juges n'ont jamais prononcé son nom depuis.", "Une chaîne d'os d'étoile ne casse pas. Elle cède.", "Quatre soleils brillent sur Asgard. Aucun n'était là avant toi.", "La pierre se souvient de la main qui l'a frappée."]
+var ui: Ui; var niv: Node; var _ch: Control; var _pr := 0.0; var _lore := ""; var _pret := false; var bot: Node; var film: Node
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS; ui = Ui.new(); add_child(ui); ui.choix.connect(_choix); var a := OS.get_cmdline_user_args(); var et := ""
+	for x in a: if x.begins_with("--etape="): et = x.trim_prefix("--etape=")
+	for x in a: if x.begins_with("--point="): G.sv.point = int(x.trim_prefix("--point="))
+	for x in a: if x.begins_with("--balises="): G.sv.balises = range(int(x.trim_prefix("--balises=")))
+	for x in a: if x.begins_with("--pos="): G.sv.pos = Array(x.trim_prefix("--pos=").split_floats(","))
+	for x in a: if x.begins_with("--univ="): G.sv.univ = int(x.trim_prefix("--univ=")); G.sv.pouv = ["main", "rayon", "pas", "ombre"].slice(0, G.sv.univ + 1) if G.sv.univ < 4 else ["main", "rayon", "pas", "ombre", "nom"]; G.sv.stade = int(G.sv.univ); G.sv.vus = [1, 2, 3, 4]; G.sv.arrivee = false; G.sv.boss = true; G.sv.force = 1.4
+	for x in a: if x.begins_with("--cine="): G.sv.cine = x.trim_prefix("--cine=")
+	for x in a: if x.begins_with("--souv="): G.sv.souvenirs = range(int(x.trim_prefix("--souv="))); G.sv.defis = range(5)
+	if "--boss" in a: G.sv.boss = true; G.sv.balises = [0, 1, 2]
+	if "--essai" in a or "--bot" in a: bot = load("res://tools/bot.gd").new(); add_child(bot)
+	if "--duel" in a: var du: Node = load("res://tools/duel.gd").new(); du.ui = ui; add_child(du)
+	if "--bot2" in a: var b2: Node = load("res://tools/bot2.gd").new(); b2.ui = ui; b2.main = self; add_child(b2)
+	if et != "": await _charge(true); G.sv.etape = et; aller(et); return
+	await _studio(); await _charge(false); titre()
+func _studio() -> void:
+	# carton du studio : texte sobre tant que le logo officiel n'est pas fourni (assets/ui/logo_studio.png est utilisé s'il existe)
+	var c := Control.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); ui.add_child(c); var S := ui.hud.size; ui.noir.color.a = 0; var f := ColorRect.new(); f.color = Color.BLACK; f.set_anchors_preset(Control.PRESET_FULL_RECT); c.add_child(f); var el: Control
+	if ResourceLoader.exists("res://assets/ui/logo_studio.png"): var t := TextureRect.new(); t.texture = load("res://assets/ui/logo_studio.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.size = Vector2(620, 140); el = t
+	else: var l := ui._lab("Super Essence Studio", 52, ui.F, Color.WHITE); l.size = Vector2(900, 90); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; el = l
+	el.position = (S - el.size) / 2; el.pivot_offset = el.size / 2; el.modulate.a = 0; c.add_child(el); var tw := create_tween(); tw.tween_interval(.15); tw.tween_property(el, "modulate:a", 1.0, .35); tw.parallel().tween_property(el, "scale", Vector2.ONE, .5).from(Vector2.ONE * .9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); tw.tween_callback(func() -> void: G.son("cloche_moyenne", null, -8)); tw.tween_interval(1.35); tw.tween_property(el, "modulate:a", 0.0, .35); await tw.finished; ui.noir.color.a = 1; c.queue_free()
+func _charge(vite: bool) -> void:
+	_ch = Control.new(); _ch.set_anchors_preset(Control.PRESET_FULL_RECT); ui.add_child(_ch); _lore = LORE.pick_random(); _ch.draw.connect(_dessine_ch); var L := ["res://assets/chars/anims.res", "res://assets/tex/ciel_d.jpg"]
+	for n in ["heros", "vrai", "garde", "sonneur", "juge2", "juge3", "juge4", "aube"]: L.append("res://assets/chars/%s.glb" % n); for k in ["d", "n", "orm"]: L.append("res://assets/chars/%s_%s.png" % [n, k])
+	for f in ResourceLoader.list_directory("res://assets/env"): if f.ends_with(".glb"): L.append("res://assets/env/" + f)
+	for f in ResourceLoader.list_directory("res://assets/tex"): if f.get_extension() in ["jpg", "png"]: L.append("res://assets/tex/" + f)
+	var i := 0; var tl := 0.0
+	for r in L:
+		_garde.append(load(r)); i += 1; _pr = i / float(L.size()); _ch.queue_redraw()
+		if not vite: await get_tree().process_frame
+		if i % 24 == 0: _lore = LORE[(LORE.find(_lore) + 1) % LORE.size()]
+	_pret = true; _ch.queue_redraw(); if not vite: await get_tree().process_frame
+	_ch.queue_free(); _ch = null
+var _garde := []
+func _dessine_ch() -> void:
+	if _ch == null: return
+	var S := ui.hud.size; _ch.draw_rect(Rect2(Vector2.ZERO, S), Color("0b0908")); var p := Vector2(S.x / 2, S.y * .43); var r := S.y * .15; var a0 := -PI / 2 + .42; var L := TAU - .84; _ch.draw_arc(p, r, a0, a0 + L, 80, Color(Ui.IVO, .16), 10, true); if _pr > .01: _ch.draw_arc(p, r, a0, a0 + L * _pr, 80, Ui.IVO, 10, true)
+	_ch.draw_string(ui.F, Vector2(0, S.y * .76), _lore, HORIZONTAL_ALIGNMENT_CENTER, S.x, 28, Color(Ui.IVO, .85)); _ch.draw_string(ui.F, Vector2(0, p.y + 10), "%d %%" % int(_pr * 100), HORIZONTAL_ALIGNMENT_CENTER, S.x, 30, Ui.IVO)
+func _vide() -> void:
+	G.ralenti = 1.0; get_tree().paused = false; ui.lache_tout(); ui.boss = null; ui.ctx = ""; ui.reperes = []; ui.objectif = ""; ui.titre_lieu = ""; ui.st_t = 0; ui.montre = false; ui.mode = "jeu"; ui.boutons_vus = ["frappe", "esquive", "parade", "saut"]; ui.jauge = {}
+	for s in [ui.ctx_appui, ui.ctx_relache, ui.passe]: for c in s.get_connections(): s.disconnect(c.callable)
+	if niv: if "vivant" in niv: niv.vivant = false
+	if niv: niv.queue_free(); niv = null; G.heros = null; G.niveau = null; await get_tree().process_frame
+func titre() -> void:
+	await ui.fondu(1, .01); await _vide(); G.sv.etape_titre = true; var et: String = G.sv.etape; G.sv.etape = "cellule"; niv = NivGeole.new(); niv.name = "Titre"; add_child(niv); G.sv.etape = et; await get_tree().process_frame; await get_tree().process_frame
+	niv.plan(Vector3(-1.2, .9, -6.6), Vector3(2.5, 2.45, 0), 48, .6, true); niv.heros.h.set_p("lueur", .5); G.musique("mus_titre", 2); ui.bandes = 0; ui.titre(et not in ["film"]); ui.fondu(0, 1.6)
+func _choix(c: String) -> void:
+	match c:
+		"titre": titre()
+		"nouvelle": G.nouvelle(); aller("film")
+		"continuer", "relever", "suite": aller(G.sv.etape)
+func aller(et: String) -> void:
+	await ui.fondu(1, .5 if niv else .01); await _vide()
+	if et == "cine" and G.sv.cine == "": et = "univers"
+	match et:
+		"film": film = Film.new(); niv = film; add_child(film); film.fini.connect(func() -> void: _geole(true))
+		"cellule": _geole(false)
+		"prison": niv = NivGeole.new(); add_child(niv); await _prechauffe(); ui.fondu(0, 1.2)
+		"ile", "nuit": niv = load("res://scripts/niv_ile.gd").new(); add_child(niv); await _prechauffe(); ui.fondu(0, 1.4)
+		"univers": niv = NivUnivers.new(clampi(int(G.sv.univ), 1, 4)); add_child(niv); await _prechauffe(); ui.fondu(0, .8); _entre(niv)
+		"cine": niv = Cine.new(G.sv.cine); add_child(niv); niv.fini.connect(_apres_cine)
+func _entre(n: NivUnivers) -> void:
+	var p: String = G.sv.get("don", ""); var neuf: bool = G.sv.arrivee or not n.u in NivUnivers.liste(G.sv.vus); G.sv.arrivee = false; G.sv.etape = "univers"; G.sauve()
+	if neuf: n.arrivee(); return
+	if p != "": G.sv.don = ""; await n.donne(p); if is_instance_valid(n) and n.vivant: n._objectif()
+	if is_instance_valid(n) and n.vivant: n.depart_normal()
+func _apres_cine(f: String) -> void:
+	# chaque film rend la main là où l'histoire l'a laissée
+	G.sv.cine = ""; match f:
+		"f1": G.sv.cine = "f2"; G.sauve(); aller("cine")
+		"f2": G.sv.univ = 1; G.sv.arrivee = true; G.sv.etape = "univers"; G.sauve(); aller("univers")
+		"f3": G.sv.don = "rayon"; G.sauve(); aller("univers")
+		"f4": G.sv.don = "pas"; G.sauve(); aller("univers")
+		"f5": G.sv.don = "ombre"; G.sauve(); aller("univers")
+		"f6": G.sv.don = "nom"; G.sauve(); aller("univers")
+		_: G.sv.etape = "univers"; G.sv.univ = 4; G.sauve(); titre()
+func _geole(depuis: bool) -> void:
+	ui.noir.color.a = 1; await _vide(); G.sv.etape = "cellule"; niv = NivGeole.new(); add_child(niv); await _prechauffe(); niv.film_fin(depuis)
+func _prechauffe() -> void:
+	# compile les matières et effets derrière le noir pour éviter les à-coups
+	for k in 3: await get_tree().process_frame
+	if not (niv is Niveau) or niv.heros == null: await get_tree().process_frame; return
+	var p: Vector3 = niv.cam.c3.global_position - niv.cam.c3.global_basis.z * 6
+	Fx.impact(niv, p, Vector3.UP); Fx.onde(niv, p); Fx.fumee(niv, p, 4); Fx.eclats(niv, p, 3)
+	var o: Node3D = niv.lueur(p); var n := niv
+	for k in 5: await get_tree().process_frame
+	if is_instance_valid(n) and is_instance_valid(o): o.queue_free()

@@ -51,7 +51,7 @@ var _aube: Node3D; var aube_f := 1.0; var _aq: ShaderMaterial
 func aube(on: bool) -> void:
 	# l'Aube brûle au-dessus de la ville, à la place de l'étoile
 	if _aube == null:
-		_aube = Node3D.new(); add_child(_aube); _aube.position = Vector3(-60, 300, -190); var m := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 1; sp.height = 2; sp.radial_segments = 32; sp.rings = 16; m.mesh = sp; m.material_override = CosFx.mat("etoile"); m.cast_shadow = 0; m.scale = Vector3.ONE * 6.5; _aube.add_child(m); var c := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE * 95; c.mesh = q; c.material_override = CosFx.mat("couronne"); c.cast_shadow = 0; _aube.add_child(c)
+		_aube = Node3D.new(); add_child(_aube); _aube.position = Vector3(-60, 300, -190); var m := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 1; sp.height = 2; sp.radial_segments = 32; sp.rings = 16; m.mesh = sp; var em: ShaderMaterial = CosFx.mat("etoile").duplicate(); em.set_shader_parameter("blanc", .92); em.set_shader_parameter("force", 1.5); m.material_override = em; m.cast_shadow = 0; m.scale = Vector3.ONE * 13.4; _aube.add_child(m); var c := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE * 95; c.mesh = q; c.material_override = CosFx.mat("couronne"); c.cast_shadow = 0; _aube.add_child(c)
 	_aube.visible = on
 func etoile_neuve(p: Vector3) -> Node3D:
 	var n := Node3D.new(); add_child(n); n.position = p; var c := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE * 34; c.mesh = q; c.material_override = CosFx.mat("couronne"); c.cast_shadow = 0; n.add_child(c); n.scale = Vector3.ONE * .001; return n
@@ -66,7 +66,7 @@ func libre_pres(p: Vector3, r: float) -> Vector3:
 	var sp := get_world_3d().direct_space_state; var q := PhysicsShapeQueryParameters3D.new(); var s := SphereShape3D.new(); s.radius = r; q.shape = s; q.collision_mask = 1
 	for k in 160:
 		var a := k * 2.4; var d := .55 * sqrt(float(k)) * maxf(r, 1.0); var c := Vector3(p.x + cos(a) * d, 0, p.z + sin(a) * d); c.y = v.h(c.x, c.z); if c.y < -30: continue
-		q.transform = Transform3D(Basis(), c + Vector3(0, r + .55, 0)); if sp.intersect_shape(q, 1).is_empty(): return c
+		q.transform = Transform3D(Basis(), c + Vector3(0, r + .55, 0)); if sp.intersect_shape(q, 1).is_empty() and dehors(c): return c
 	return sol(p + Vector3(0, 4, 0), 10)
 # ------------------------------------------------ mise en scène
 func scene_on() -> void: _etat = "scene"; D_.fige("Idle_Loop"); D_.actif = false; G.ui.ctx = ""; G.ui.montre = false; G.ui.bandes = 1; G.ui.lache_tout(); for g in gardes: if is_instance_valid(g): g.set_physics_process(false)
@@ -81,8 +81,14 @@ func ctx(p: Vector3, r: float, nom: String, icone: String, f: Callable) -> Dicti
 func autour(c: Vector3, r: float, a: float) -> Vector3:
 	# un point debout à la même hauteur que c : jamais sous un quai, jamais dans le vide
 	for k in 26:
-		var b := a + k * .7; var d := r * (1.0 - k * .03); var q := sol(Vector3(c.x + cos(b) * d, c.y + 3.5, c.z + sin(b) * d), 7); if absf(q.y - c.y) < 2.6 and libre_en(q): return q
+		var b := a + k * .7; var d := r * (1.0 - k * .03); var q := sol(Vector3(c.x + cos(b) * d, c.y + 3.5, c.z + sin(b) * d), 7); if absf(q.y - c.y) < 2.6 and libre_en(q) and dehors(q): return q
 	return c
+func dehors(p: Vector3) -> bool:
+	# rien au-dessus et pas de murs tout autour : on n'est pas dans une maison ni dans une tour creuse
+	var sp := get_world_3d().direct_space_state; if not sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, .8, 0), p + Vector3(0, 95, 0), 1)).is_empty(): return false
+	var n := 0
+	for i in 8: var a := i * TAU / 8; if not sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.6, 0), p + Vector3(cos(a) * 7, 1.6, sin(a) * 7), 1)).is_empty(): n += 1
+	return n < 7
 func libre_en(p: Vector3, r := .55) -> bool: var q := PhysicsShapeQueryParameters3D.new(); var s := SphereShape3D.new(); s.radius = r; q.shape = s; q.collision_mask = 1; q.transform = Transform3D(Basis(), p + Vector3(0, r + .5, 0)); return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 func ombres(p: Vector3, L: Array, r := 9.0) -> Array:
 	var o := []
@@ -158,11 +164,11 @@ func _ciel(dt: float) -> void:
 	_cyc = fmod(_cyc + dt / 540.0, 1.0); var a := _cyc * TAU; var y := sin(a) * .62 + .10; var d := Vector3(cos(a), y, -.55).normalized(); heure = 1.0 - smoothstep(-.06, .26, y); var soir := smoothstep(.05, .30, y); if etoile < .5: heure = 1.0
 	if nuit_forcee >= 0: heure = nuit_forcee; soir = 1.0 - heure
 	var c := v.chaud(heros.global_position) if heros else 0.0; soleils([Vector4(d.x, d.y, d.z, etoile), Vector4(0, -1, 0, 0), Vector4(.1, -1, 0, 0), Vector4(0, -1, .1, 0)])
-	ciel.set_shader_parameter("jour", lerpf(.86, .34, heure)); ciel.set_shader_parameter("horizon", Color(.52, .50, .50).lerp(Color(.66, .40, .22), 1 - soir).lerp(Color(.10, .17, .20), heure)); ciel.set_shader_parameter("zenith", Color(.13, .19, .26).lerp(Color(.03, .055, .08), heure)); ciel.set_shader_parameter("anneau", 1.0)
-	env.ambient_light_color = Color(.46, .54, .64).lerp(Color(.24, .36, .46), heure).lerp(Color(.62, .50, .40), c * .45); env.ambient_light_energy = lerpf(1.35, 1.25, heure); env.fog_light_color = Color(.46, .49, .53).lerp(Color(.10, .145, .175), heure).lerp(Color(.50, .37, .26), c * .30 * (1 - heure * .5)); env.fog_density = lerpf(.0034, .0040, heure) * lerpf(1.0, .72, c)
-	if _aube and _aube.visible: var A := clampf(aube_f, 0, 1); _aube.scale = Vector3.ONE * maxf(A, .001) * (1.0 + .04 * sin(Time.get_ticks_msec() * .003)); soleil.light_energy = 1.15 * A; soleil.light_color = Color(1, .72, .42); soleil.global_basis = Basis.looking_at(-_aube.position.normalized()); env.ambient_light_color = env.ambient_light_color.lerp(Color(.52, .42, .34), A * .5); env.fog_light_color = env.fog_light_color.lerp(Color(.24, .19, .16), A * .6); RenderingServer.global_shader_parameter_set("nuit_v", heure); return
+	ciel.set_shader_parameter("jour", lerpf(.86, .34, heure)); ciel.set_shader_parameter("zenith", Color(.13, .19, .26).lerp(Color(.03, .055, .08), heure)); ciel.set_shader_parameter("anneau", 1.0)
+	env.ambient_light_color = Color(.46, .54, .64).lerp(Color(.24, .36, .46), heure).lerp(Color(.60, .50, .42), c * .34); env.ambient_light_energy = lerpf(1.35, 1.25, heure); env.fog_light_color = Color(.46, .49, .53).lerp(Color(.62, .43, .30), (1 - soir) * .75).lerp(Color(.10, .145, .175), heure).lerp(Color(.50, .37, .26), c * .30 * (1 - heure * .5)); var alt := clampf((cam.c3.global_position.y - 20.0) / 110.0, 0, 1) if cam and cam.c3 else 0.0; env.fog_density = lerpf(.0026, .0034, heure) * lerpf(1.0, .72, c) * lerpf(1.0, .52, alt)
+	if _aube and _aube.visible: var A := clampf(aube_f, 0, 1); _aube.scale = Vector3.ONE * maxf(A, .001) * (1.0 + .04 * sin(Time.get_ticks_msec() * .003)); soleil.light_energy = 1.05 * A; soleil.light_color = Color(1, .80, .58); soleil.global_basis = Basis.looking_at(-_aube.position.normalized()); env.ambient_light_color = env.ambient_light_color.lerp(Color(.42, .42, .44), A * .5); env.fog_light_color = env.fog_light_color.lerp(Color(.24, .19, .16), A * .6); ciel.set_shader_parameter("horizon", env.fog_light_color); RenderingServer.global_shader_parameter_set("nuit_v", heure); return
 	var lune := Vector3(-.35, .75, .45).normalized(); var dd := d if heure < .55 else lune; soleil.light_energy = lerpf(1.75, .0, smoothstep(0, .5, heure)) if heure < .55 else lerpf(0.0, .55, smoothstep(.6, 1, heure)); soleil.light_color = Color(1, .60, .34).lerp(Color(1, .88, .70), soir) if heure < .55 else Color(.52, .70, .90); soleil.global_basis = Basis.looking_at(-dd)
-	RenderingServer.global_shader_parameter_set("nuit_v", heure)
+	ciel.set_shader_parameter("horizon", env.fog_light_color); RenderingServer.global_shader_parameter_set("nuit_v", heure)
 func _process(dt: float) -> void:
 	if heros == null or cam == null or neige == null: return
 	var c: Vector3 = cam.c3.global_position; v.suit(c.lerp(heros.global_position, .5) if not cam.cine else c); _ciel(dt); for d in figurants: if is_instance_valid(d) and d.has_meta('y'): d.position.y = float(d.get_meta('y')) + sin(Time.get_ticks_msec() * .0006 + d.position.z) * .35; d.rotation.z = sin(Time.get_ticks_msec() * .0005 + d.position.z) * .025

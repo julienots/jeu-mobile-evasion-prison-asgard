@@ -143,12 +143,13 @@ def courbe(k,R=120.):k.D=lambda p:Vec(((R+p.y)*math.sin(p.x/R),(R+p.y)*math.cos(
 def rempart(k):
     courbe(k);n=k.n(24,6,3);on=lambda x:1.15*abs(math.cos(x/8*pi*2))**3 if k.q>=0 else .3
     pr=[(2.9,-1.5),(2.5,1.2),(2.05,5),(1.95,8.8),(2.35,9.6),(2.35,10.2),(1.75,10.2),(1.75,9.0),(-1.75,9.0),(-1.95,9.0),(-2.1,4.5),(-2.5,-1.5)] if k.q>=0 else [(2.9,-1.5),(2.0,8.8),(2.3,10.6),(1.7,10.6),(1.7,9.0),(-1.9,9.0),(-2.5,-1.5)]
-    if k.q==0:pr=[pr[i] for i in(0,2,4,5,6,7,9,11)]
+    if k.q==0:pr=[pr[i] for i in(0,1,3,4,5,6,7,9,11)]
     def sec(i0,i1,c,t=1.,**kw):
         A=pr[i0:i1+1];m=len(A)-1
         k.nappe(lambda u,v:(lerp(-12,12,u),A[int(round(v*m))][0],A[int(round(v*m))][1]+(on(lerp(-12,12,u)) if A[int(round(v*m))][1]>10.1 else 0)),n,m,c,lu=24,t=t,uv0=(0,0),ref=lambda p:Vec((p.x,0.,0)) if False else Vec((p.x,-120+0 if False else 0,4)),**kw)
     if k.q>0:sec(0,1,BAS);sec(1,3,MAR,.93);sec(3,7,BAS,1.1);sec(7,8,PAV);sec(8,11,BAS)
-    else:sec(0,len(pr)-1,BAS if k.q<0 else MAR)
+    elif k.q==0:sec(0,1,BAS);sec(1,2,MAR,.93);sec(2,6,BAS,1.1);sec(6,7,PAV);sec(7,8,BAS)
+    else:sec(0,len(pr)-1,BAS)
     if k.q>0:
         for x in(-8,0,8):
             k.tube([(x,3.6,-1.2),(x,3.0,2),(x,2.45,5.5),(x,2.75,9.0),(x,2.95,10.9),(x,2.6,12.2),(x,2.0,12.6)],[.75,.6,.5,.48,.42,.28,.06],BAS,7,up=(1,0,0))

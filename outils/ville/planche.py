@@ -5,6 +5,7 @@ from vue import *
 from PIL import Image,ImageDraw,ImageFont
 suf='_l' if '--loin' in sys.argv else '_col' if '--col' in sys.argv else '';W,H,COL=(400,340,7) if not suf else (230,200,11);J=json.load(open(OUT+'ville_modules.json'));L=[a for a in sys.argv[1:] if a[0]!='-'] or list(J);V=[]
 for nom in L:
+    if os.path.exists(T+'vig/'+nom+suf+'.jpg') and '--garde' in sys.argv:V.append((nom,T+'vig/'+nom+suf+'.jpg',J[nom]));continue
     bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;bpy.ops.import_scene.gltf(filepath=OUT+nom+suf+'.glb');ob=[o for o in bpy.data.objects if o.type=='MESH'];P=[o.matrix_world@v.co for o in ob for v in o.data.vertices];pend=nom in('v_glacon','v_lanterne','v_cordage')
     lo=[min(p[i] for p in P) for i in range(3)];hi=[max(p[i] for p in P) for i in range(3)];lo[2]=lo[2] if pend else max(lo[2],0)
     for m in bpy.data.materials:

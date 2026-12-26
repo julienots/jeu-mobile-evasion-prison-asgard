@@ -1,7 +1,7 @@
 extends Node
 # joueur automatique du chapitre III : mêmes entrées qu'un doigt, sans triche.
 # --m3=N --duree=s --photos=dossier --pas=s --films --fin=N (s'arrête quand m3 atteint N) --cote=adieux|courses|urgences|lanternes --hab=.7
-var ui: Ui; var main: Node; var t := 0.0; var duree := 600.0; var d := ""; var pas := 3.0; var _pt := 0.0; var n := 0; var films := false; var fin := 7; var hab := .7; var cote := ""; var morts := 0; var _tm := 0.0; var _lt := 0.0; var _der := ""; var _h := {}; var _bloc := 0.0; var _pp := Vector3.ZERO; var _ta := 0.0; var _vu := {}; var choix := 0; var _m := -1; var _k := 0; var _tc := 0.0; var _film := false; var _sauts := 0; var _det := 0.0; var _deg := 0.0; var _pv := 0.0; var _tn := 0.0
+var ui: Ui; var main: Node; var t := 0.0; var duree := 600.0; var d := ""; var pas := 3.0; var _pt := 0.0; var n := 0; var films := false; var fin := 7; var hab := .7; var cote := ""; var morts := 0; var _tm := 0.0; var _lt := 0.0; var _der := ""; var _h := {}; var _bloc := 0.0; var _pp := Vector3.ZERO; var _ta := 0.0; var _vu := {}; var choix := 0; var _m := -1; var _k := 0; var _tc := 0.0; var _film := false; var _sauts := 0; var seul := ""; var _joue := false; var _plonge_ := false; var _det := 0.0; var _deg := 0.0; var _pv := 0.0; var _tn := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; G.test = true; seed(3); RenderingServer.render_loop_enabled = false
 	for x in OS.get_cmdline_user_args():
@@ -14,11 +14,12 @@ func _ready() -> void:
 		if x.begins_with("--choix="): choix = int(x.trim_prefix("--choix="))
 		if x.begins_with("--graine="): seed(int(x.trim_prefix("--graine=")))
 		if x == "--films": films = true
+		if x.begins_with("--film="): seul = x.trim_prefix("--film="); films = true; G.set_meta("film_seul", true)
 func dis(s: String) -> void: print("%6.1f  %s" % [t, s])
 func _process(dt: float) -> void:
 	var r := dt / maxf(Engine.time_scale, .001); t += r
 	if d != "":
-		_pt -= r; RenderingServer.render_loop_enabled = _pt < .3
+		_pt -= r; RenderingServer.render_loop_enabled = _pt < .1 or _ph
 		if _pt < 0: _pt = pas; get_viewport().get_texture().get_image().save_jpg("%s_%03d.jpg" % [d, n], .85); n += 1
 	if t > duree: dis("ARRÊT m3=%s foyers=%s morts=%d but=%s etat=%s" % [G.sv.m3, G.sv.foy, morts, G.niveau.but if G.niveau is NivVille else "", G.niveau._etat if G.niveau is NivVille else ""]); get_tree().quit(); return
 	if ui.menu != null:
@@ -30,6 +31,9 @@ func _process(dt: float) -> void:
 		return
 	_tm = 0.0; if not (G.niveau is NivVille) or G.heros == null or not is_instance_valid(G.heros) or not G.niveau.pret or G.niveau.his == null: return
 	var N: NivVille = G.niveau; var H := N.D_
+	if seul != "":
+		if not _joue and ui.montre: _joue = true; _film_seul(N)
+		return
 	if int(G.sv.m3) != _m: dis("=== mission %d : %s   (%.0f s, dégâts %.0f, braises %d, regard %.0f)" % [int(G.sv.m3), Histoire.NOMS[mini(int(G.sv.m3), 7)], t - _tn, _deg, int(G.sv.braises), float(G.sv.regard)]); _m = int(G.sv.m3); _tn = t; _deg = 0; if _m >= fin and cote == "": dis("FIN atteinte, morts=%d" % morts); get_tree().quit(); return
 	if N.film.en_cours:
 		if not _film: _film = true; dis("film")
@@ -61,10 +65,11 @@ func _cible(N: NivVille, H: Dernier) -> Dictionary:
 			if not A.cible_.is_empty(): return {"p": A.cible_.p, "n": A.cible_.n, "ctx": true, "tombe": A.cible_.n == "Le lac"}
 			if A.en_cours >= 0: return {} if not (A.pnj[A.en_cours] != null and A.en_cours == 6) else {"p": A.pnj[6].p, "n": "Liv", "ctx": true}
 			for o in A.pnj: if o != null and is_instance_valid(o.h) and not o.i in N.ints(G.sv.adieux): return {"p": o.p, "n": Adieux.L[o.i].nom, "ctx": true}
-			if G.sv.adieux.size() >= 8: dis("8 adieux faits"); get_tree().quit()
+			if A.pnj.size() >= 8 and G.sv.adieux.size() >= 8: dis("8 adieux faits"); get_tree().quit()
 		"courses":
 			if A.course_en and not A.cible_.is_empty(): return {"p": A.cible_.p, "n": "anneau", "vol": true}
 			for i in A._pistes.size(): if not G.sv.courses.has(str(i)): return {"p": A._pistes[i].d, "n": "course %d" % i, "ctx": true}
+			if A._pistes.size() < 5: return {}
 			dis("courses : %s" % G.sv.courses); get_tree().quit()
 		"urgences":
 			if N.urg.cur.is_empty(): N.urg.t = minf(N.urg.t, 1.0); N.urg.force = ["froid", "attaque", "chute", "braise"][_k % 4]
@@ -72,7 +77,7 @@ func _cible(N: NivVille, H: Dernier) -> Dictionary:
 			return {} if N.urg.cur.is_empty() else {"p": N.urg.cur.p, "n": N.urg.cur.ty, "colle": true}
 		"lanternes":
 			var b := {}; var bd := 1e9; for x in A._lant: if x != null: var q: float = x.global_position.distance_to(H.global_position); if q < bd: bd = q; b = {"p": x.global_position, "n": "lanterne", "colle": true}
-			if b.is_empty(): dis("toutes les lanternes"); get_tree().quit()
+			if b.is_empty() and G.sv.lant.size() > 5: dis("toutes les lanternes"); get_tree().quit()
 			return b
 		"beffrois":
 			for i in 6: if not i in N.ints(G.sv.beff): return {"p": Mats.v(N.P.beffrois[i].p) + Vector3(0, 42, 0), "n": N.P.beffrois[i].nom, "ctx": true}
@@ -100,7 +105,7 @@ func _va(N: NivVille, H: Dernier, c: Dictionary, r: float) -> void:
 	if c.get("ctx", false) and not N._ctx.is_empty() and N._ctx.p.distance_to(p) < 10.5 and H.is_on_floor(): ui.stick = Vector2.ZERO; _tc -= r; if _tc < 0: _tc = .8; ui.ctx_appui.emit()
 	if c.get("ctx", false) and not N._ctx.is_empty() and N._ctx.p.distance_to(p) < 10.5: return
 	_bloc = _bloc + r if o.distance_to(_pp) < .05 + r * .8 else maxf(0, _bloc - r * .5); _pp = o; if _bloc > 2.5: _bloc = 0; _sauts += 1; _det = 1.6; dis("bloqué en %s (%s) vers %s" % [o.round(), H.etat, p.round()])
-	_det -= r; var lac := atan2(-w.x, -w.z) + (1.3 * (1 if _sauts % 2 else -1) if _det > 0 else 0.0); G.cam.lacet = lerp_angle(G.cam.lacet, lac, 1 - exp(-r * 7)); var loin: bool = h > 26 or w.y > 4.5 or c.get("vol", false) or (c.get("colle", false) and w.y > 2.0) or _det > 0
+	_det -= r; var lac := atan2(-w.x, -w.z) + (1.3 * (1 if _sauts % 2 else -1) if _det > 0 else 0.0); G.cam.lacet = lerp_angle(G.cam.lacet, lac, 1 - exp(-r * 7)); var loin: bool = h > 26 or w.y > 4.5 or c.get("vol", false) or (c.get("colle", false) and w.y > 2.0) or _det > 0 or c.get("tombe", false)
 	if H.sans_pouvoir: loin = false
 	if not loin:
 		if H.tient.has("saut"): H.relache("saut")
@@ -108,7 +113,10 @@ func _va(N: NivVille, H: Dernier, c: Dictionary, r: float) -> void:
 	# la chute : on prend de la hauteur, puis on file, puis on plonge
 	var haut: float = N.v.h(o.x, o.z) + 34.0; if c.get("vol", false): haut = -999
 	var ta := 0.0; var cible_y := p.y + (1.0 if w.y > -3 else 0.0); var dy := cible_y - o.y - 1.0
-	if c.get("tombe", false): ta = .9 if o.y < p.y + 60 and h > 18 else (-1.15 if h < 12 else .1)
+	if c.get("tombe", false): 
+		if o.y > p.y + 32: _plonge_ = true
+		elif H.is_on_floor(): _plonge_ = false
+		ta = clampf(atan2(dy, maxf(h, .5)), -1.15, .1) if _plonge_ else .8
 	elif w.y > 12 and h < 30: # monter en s'écartant, puis se poser dessus
 		G.cam.lacet = atan2(-w.x, -w.z) + (PI if h < 13 else 0.0); ta = 1.0
 	elif h > 34 and o.y < maxf(haut, p.y + 8): ta = .75
@@ -121,3 +129,25 @@ func _va(N: NivVille, H: Dernier, c: Dictionary, r: float) -> void:
 	elif H.elan < .07 and H.tient.has("saut"): H.relache("saut")
 	elif not H.tient.has("saut") and not H.is_on_floor() and H.elan > .4: H.appuie("saut")
 	if H.etat == "chute" and h > 60 and H.pas_air <= 0 and randf() < .01: H.appuie("esquive")
+func _film_seul(N: NivVille) -> void:
+	var F := N.film; dis("film " + seul); _pt = .5; var h := func(i: int) -> Vector3: var b: Vector3 = Mats.v(N.P.beffrois[i].p); return b + Vector3(0, 42.0, 0) + Vector3(-4.35, .05, 1.49).rotated(Vector3.UP, atan2(b.x, b.z))
+	match seul:
+		"g1": await F.g1()
+		"fenetres": await F.fenetres(h.call(0))
+		"g2": var bout: Vector3 = Mats.v(N.P.quais[2]) + Vector3(18, 0, 0); var p: Node3D = N.figurants[2]; N.figurants.erase(p); p.global_position = Vector3(bout.x + 23, -16.0, bout.z + 17); N.D_.global_position = N.his.place(bout); await F.g2(p, N.his.place(bout))
+		"g3": await F.g3(N.his.place(Vector3(-324, 14, 52)))
+		"g4": N.aube(false); await F.g4(h.call(4))
+		"g5": await F.g5(N.his.place(Mats.v(N.P.cloche) + Vector3(0, 0, 14)))
+		"g6": await F.g6()
+		"carte": _pt = 1e9; N._etat = "libre"; G.sv.beff = [0, 1, 2]; process_mode = PROCESS_MODE_ALWAYS; await _att(1.0); N.marque(Mats.v(N.P.quais[2]), "Le Port", "Rejoins le Port des Chaînes"); await _att(.8); await _photo("jeu"); Carte3.ouvre(ui, func() -> void: pass); await _att(.6); await _photo("carte")
+		"ecrans":
+			# jeu, combat, mur, chute, carte, pouvoirs, pause, commandes
+			_pt = 1e9; N._etat = "libre"; await _att(2.5); await _photo("jeu"); ui.stick = Vector2(0, -1); await _att(1.2); await _photo("course"); N.D_.appuie("saut"); G.cam.tangage = .5; await _att(1.1); await _photo("chute"); await _att(1.0); G.cam.tangage = -.1; await _att(.8); await _photo("vol"); N.D_.relache("saut"); ui.stick = Vector2.ZERO; await _att(2.0)
+			N.ombres(N.D_.global_position, ["ombre", "ronce", "ombre"], 6.0); await _att(1.3); N.D_.appuie("frappe"); N.D_.relache("frappe"); await _att(.35); await _photo("combat"); N.D_.appuie("rayon"); await _att(.8); await _photo("rayon"); N.D_.relache("rayon"); await _att(.6)
+			G.sv.braises = 23; G.sv.beff = [0, 1, 2]; process_mode = PROCESS_MODE_ALWAYS; ui.ouvre_pause(); await _att(.6); await _photo("pause"); Carte3.ouvre(ui, func() -> void: pass); await _att(.6); await _photo("carte"); Carte3.pouvoirs(ui, func() -> void: pass); await _att(.6); await _photo("pouvoirs"); ui.commandes(func() -> void: pass); await _att(.6); await _photo("commandes")
+		_: N.v.chaleur(int(seul), 0.0); N.D_.global_position = N.his.place(N.v.foyers[int(seul)].p + Vector3(0, 0, 12)); await N.allume(int(seul))
+	dis("fini"); get_tree().quit()
+func _att(d: float) -> void: await get_tree().create_timer(d, true).timeout
+var _ph := false
+func _photo(n: String) -> void:
+	_ph = true; await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s_%s.jpg" % [d, n], .9); _ph = false; dis("photo " + n)

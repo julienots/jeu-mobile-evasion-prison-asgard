@@ -140,7 +140,19 @@ for i in range(2200):
     r=R.uniform(75,425); t=R.uniform(0,2*math.pi); x,z=r*math.cos(t),r*math.sin(t)
     if rue(x,z)<3: continue
     m=R.choice(["v_pin_1","v_tonneaux","v_bois","v_tente","v_puits","v_statue2","v_roc_1","v_pin_1","v_banc"]); petit(m,x,z,R.uniform(0,6.28),R.uniform(.85,1.1),{"v_pin_1":2.2,"v_tente":3.6,"v_puits":2.4,"v_statue2":2.2,"v_roc_1":2.6}.get(m,1.4))
-print('petits en ville',len(P))
+# le campement : ils vivent contre la pierre chaude
+Rc=random.Random(12); camp=[]; F0=LIEUX["foyers"][0]
+def poste(m,x,z,a,s,r):
+    if x*x+z*z<23**2 or (z>0 and abs(x)<8.5) or math.hypot(x-F0[1],z-F0[2])<15.5+r or any(math.hypot(x-u,z-v)<q+r for u,v,q in [(9,25,5.5),(17,21,4),(12,17.5,3)]) or any(math.hypot(x-u,z-v)<q+r for u,v,q in camp): return
+    ta=math.degrees(math.atan2(z,x))
+    if any(abs(math.sin(math.radians(ta-tt))*math.hypot(x,z))<3.6+r for tt in RAD if abs((ta-tt+180)%360-180)<60): return
+    camp.append((x,z,r)); P.append([m,x,0,z,a,s,0])
+for i in range(700):
+    rr=Rc.uniform(24.5,45); t=Rc.uniform(0,2*math.pi); m=Rc.choice(["v_tente","v_tente","v_tente","v_etal","v_banc","v_banc","v_tonneaux","v_bois","v_lampe"]); x,z=rr*math.cos(t),rr*math.sin(t)
+    if m=="v_tente" and rr<30: m="v_banc"
+    poste(m,x,z,math.atan2(-x,-z)+Rc.uniform(-.3,.3),Rc.uniform(.9,1.1),{"v_tente":3.3,"v_etal":2.2,"v_bois":1.6,"v_tonneaux":1.4,"v_lampe":1.0}.get(m,1.4))
+    if len(camp)>=58: break
+print('campement',len(camp)); print('petits en ville',len(P))
 # dehors : forêt, rochers, épaves
 def pente(x,z): return max(abs(h_at(x+3,z)-h_at(x-3,z)),abs(h_at(x,z+3)-h_at(x,z-3)))/6
 nd=0
@@ -181,7 +193,7 @@ Image.fromarray((np.stack([pav,roche,neige,1-lac*.999],-1)*255).astype(np.uint8)
 # lieux de jeu
 y=lambda x,z:[round(x,2),round(h_at(x,z),2),round(z,2)]
 POI={"foyers":[{"nom":n,"p":y(x,z),"r":a} for n,x,z,a in LIEUX["foyers"]],"beffrois":[{"nom":n,"p":y(x,z)} for n,x,z in LIEUX["beffrois"]],"cloche":y(-30,-330),"palais":y(-30,-398),"serre":y(20,322),"tour":y(-292,88),"lac":y(-150,590),"epaves":[y(e[0],e[2]) for e in epaves],"col":y(400*math.cos(math.radians(300))*1.62,400*math.sin(math.radians(300))*1.62),"quais":[[round(v,2) for v in q] for q in quais],"navires":[[round(v,2) for v in q] for q in navires]}
-TOITS=[o for o in O if o[0].startswith("v_maison") or o[0].startswith("v_haute") or o[0]=="v_cheminee"]
+TOITS=[o for o in O if o[0].startswith("v_maison") or o[0].startswith("v_haute")]
 R.shuffle(TOITS); L=[]
 for o in TOITS:
     if len(L)>=28: break
@@ -200,3 +212,21 @@ if '-v' in sys.argv:
         for o in L: ex,ez=emp(o[0]); q=max(1,min(ex,ez)/2); dr.ellipse([f(o[1])-q,f(o[3])-q,f(o[1])+q,f(o[3])+q],fill=c)
     for q in POI["lanternes"]: dr.ellipse([f(q[0])-2,f(q[2])-2,f(q[0])+2,f(q[2])+2],fill=(255,180,0))
     im.save(sys.argv[-1])
+
+# carte du jeu : plan gravé, os sur basalte
+from PIL import ImageDraw, ImageFilter
+m2=2048; RC=640.; gm=np.linspace(-RC,RC,m2); XM,ZM=np.meshgrid(gm,gm); im_h=Image.fromarray(H.astype(np.float32)); ech=lambda A:np.asarray(A)
+def lu(A,nn): return np.asarray(Image.fromarray(A.astype(np.float32)).transform((m2,m2),Image.AFFINE,(2*RC/m2/(2*D/(nn-1)),0,(D-RC)/(2*D/(nn-1)),0,2*RC/m2/(2*D/(nn-1)),(D-RC)/(2*D/(nn-1))),Image.BICUBIC))
+from scipy.ndimage import gaussian_filter
+h=gaussian_filter(lu(H,N),7); pv=lu(pav,n2); ne=lu(neige,n2); la=lu(lac,n2); gy,gx=np.gradient(h,2*RC/m2); om=np.clip(.62+(-gx*.8-gy*.8),.12,1.25); vide=ss(-24,-60,h)
+rgb=np.stack([np.full_like(h,x) for x in (58.,51.,46.)],-1)*om[...,None]; rgb+=(pv*78)[...,None]*np.array([1,.93,.82]); rgb+=(ne*26)[...,None]*np.array([.92,1,1.06])*om[...,None]; rgb=rgb*(1-la[...,None]*.6)+la[...,None]*.6*np.array([63,120,122]); rgb=rgb*(1-vide[...,None])+vide[...,None]*np.array([13,13,15])
+niv=np.abs((h/14)%1-.5); rgb*=(1-.16*ss(.47,.5,niv)*(1-pv))[...,None]
+cm=Image.fromarray(np.clip(rgb,0,255).astype(np.uint8)); dr=ImageDraw.Draw(cm); f=lambda v:(v+RC)/(2*RC)*m2; k=m2/(2*RC)
+def toit(o,c1,c2):
+    ex,ez=emp(o[0]); ex=max(ex,3)*o[5]/2*k*1.45; ez=max(ez,3)*o[5]/2*k*1.45; c_,s_=math.cos(o[4]),math.sin(o[4]); X,Z=f(o[1]),f(o[3]); n_=14; pts=[]
+    for i in range(n_): t=2*math.pi*i/n_; u=abs(math.cos(t))**.6*math.copysign(ex,math.cos(t)); v=abs(math.sin(t))**.6*math.copysign(ez,math.sin(t)); pts.append((X+u*c_+v*s_,Z-u*s_+v*c_))
+    dr.polygon([(a+2.5,b+3) for a,b in pts],fill=(16,13,11)); dr.polygon(pts,fill=c1); e=(1 if ex>=ez else 0); L_=max(ex,ez)*.8; dr.line([(X-(c_ if e else s_)*L_,Z+(s_ if e else -c_)*L_),(X+(c_ if e else s_)*L_,Z-(s_ if e else -c_)*L_)],fill=c2,width=2)
+for o in P:
+    if o[0].startswith("v_pin"): X,Z=f(o[1]),f(o[3]); dr.ellipse([X-3,Z-3,X+3,Z+3],fill=(44,58,50))
+for o in O: toit(o,{"v_palais":(201,151,63),"v_grandecloche":(201,151,63),"v_serre":(63,143,131)}.get(o[0],(196,182,152)),(92,80,66))
+cm.resize((1024,1024),Image.LANCZOS).save(J+'ui/carte_ville.png')

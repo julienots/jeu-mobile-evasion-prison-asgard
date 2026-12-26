@@ -115,7 +115,7 @@ func _trace(i: int) -> Array:
 		p.y = maxf(p.y, h + 9); o[k] = p
 	return o
 func _piste(i: int) -> void:
-	var T := _trace(i); var d := N.libre_pres(Vector3(T[0].x, 0, T[0].z), 1.6); var lg := 0.0; for k in T.size() - 1: lg += T[k].distance_to(T[k + 1])
+	var T := _trace(i); var de: Vector3 = (T[0] - T[1]) * Vector3(1, 0, 1); de = T[0] + de.normalized() * 15.0; var d := N.libre_pres(Vector3(de.x, 0, de.z), 1.6); var lg := 0.0; for k in T.size() - 1: lg += T[k].distance_to(T[k + 1])
 	_pistes.append({"T": T, "d": d, "t": lg / 19.0 + 9.0}); N.ctx(d, 3.4, "Courir : " + COURSES[i], "pas", func() -> void: _course(i)); var n := _anneau(d + Vector3(0, .25, 0), Vector3.UP, 1.6); _portee(n, 120.0)
 func _anneau(p: Vector3, axe: Vector3, r: float) -> Node3D:
 	# l'anneau brisé, posé dans le ciel

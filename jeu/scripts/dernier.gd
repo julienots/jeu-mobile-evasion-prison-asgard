@@ -133,7 +133,10 @@ func _mur(dt: float) -> void:
 func _oriente(v: Vector3, haut: Vector3, dt: float, k: float, mur := false) -> void:
 	# le corps entier pivote autour du bassin ; repère local sans le lacet du CharacterBody
 	var inv := Basis(Vector3.UP, rotation.y).inverse(); var q: Quaternion
-	if mur: var z := -v; var y := haut; var x := y.cross(z).normalized(); z = x.cross(y).normalized(); q = (inv * Basis(x, y, z)).get_rotation_quaternion()
+	if mur:
+		var z := -v; var y := haut; var x := y.cross(z).normalized()
+		if x.length() < .5: return
+		z = x.cross(y).normalized(); q = (inv * Basis(x, y, z)).get_rotation_quaternion()
 	else: var sp := v.length(); var w := smoothstep(5.0, 22.0, sp); var l := (inv * v).normalized() if sp > .5 else Vector3.UP; q = Quaternion(Vector3.RIGHT, -clampf(atan2(-l.z, l.y) * w, -2.6, 2.6))
 	_q = _q.slerp(q, 1.0 - exp(-dt * k)).normalized(); var pi := Vector3(0, 1.72, 0); var dec := inv * (-haut * .55) if mur else Vector3.ZERO; h.transform = Transform3D(Basis(_q), pi - Basis(_q) * (pi if not mur else Vector3(0, 1.10, 0)) + dec)
 func _corps_sol(dt: float) -> void:

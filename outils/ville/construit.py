@@ -23,4 +23,4 @@ if __name__=='__main__':
         with open(J+'.v','a') as v:
             fcntl.flock(v,2);a=json.load(open(J)) if os.path.exists(J) else {};a.update(js);json.dump(a,open(J,'w'),indent=0,ensure_ascii=False)
     os.path.exists(J+'.v') and os.remove(J+'.v')
-    import toits;toits.recale()
+    import toits;toits.recale(L)

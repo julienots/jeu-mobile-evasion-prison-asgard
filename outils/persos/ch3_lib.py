@@ -15,6 +15,13 @@ def dec(o,n,brut=False):
     t=sum(len(p.vertices)-2 for p in o.data.polygons)
     if t>n: bpy.context.view_layer.objects.active=o; md=o.modifiers.new('d','DECIMATE'); md.ratio=n/t; bpy.ops.object.modifier_apply(modifier='d')
     return o
+def envers(L):
+    """double les étoffes d'une peau intérieure (perso.gdshader ne dessine pas l'envers)"""
+    for o in L:
+        if o.name.split('.')[0] in('haillon','chale','capuche'):
+            bm=bmesh.new(); bm.from_mesh(o.data); r=bmesh.ops.duplicate(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:]); f=[x for x in r['geom'] if isinstance(x,bmesh.types.BMFace)]; bmesh.ops.reverse_faces(bm,faces=f); bm.normal_update()
+            for v in {v for x in f for v in x.verts}: v.co+=v.normal*.004
+            bm.to_mesh(o.data); bm.free()
 GARDE=('robe','manteau','tunique','haillon','embleme','moufle','bottine','sangle','plaque')
 POIDS={'pant':3.2,'ceint':.4,'col':.4,'fourrure':.5,'echarpe':.55,'ourlet':.45,'sac':.4,'torse':1.6,'visage':.6,'fib':.6,'barbe':.8,'c':.6}
 def fond(L,n):
@@ -130,8 +137,8 @@ def m_glace(mt,clair=(.46,.56,.56),sombre=(.035,.075,.082),blanc=.55,sc=1.):
     """glace de tombe : fond sombre, veines blanches, givre sur le dessus"""
     t=NT(mt); p=t.pos(); ao=t.n('AmbientOcclusion',samples=4,i_Distance=.12).outputs[1]; n1=t.n('TexNoise',i_Vector=p,i_Scale=4.5*sc,i_Detail=7.,i_Roughness=.6,i_Distortion=.8).outputs[0]
     ed=t.n('TexVoronoi',feature='DISTANCE_TO_EDGE',i_Vector=t.vm('ADD',p,t.vm('SCALE',t.n('TexNoise',i_Vector=p,i_Scale=7.*sc).outputs[1],.10)),i_Scale=8.5*sc).outputs[0]; ve=t.ss(ed,.0,.035,1,0); pt=t.ss(t.n('NewGeometry').outputs['Pointiness'],.53,.63,0,PT)
-    c=t.mix(t.ss(n1,.34,.68),sombre,tuple((x+y)*.27 for x,y in zip(clair,sombre))); c=t.mix(t.m('MULTIPLY',ve,.6),c,clair); c=t.mix(t.m('MULTIPLY',pt,.85),c,(.72,.80,.79))
-    nz=t.n('SeparateXYZ',i_0=t.n('NewGeometry').outputs['Normal']).outputs[2]; gv=t.m('MULTIPLY',t.ss(t.m('ADD',nz,t.m('MULTIPLY',t.noise(24.,5),1.1)),1.0,1.45),blanc*1.5,clamp=True); c=t.mix(gv,c,(.66,.70,.68)); c=t.mix(t.ss(ao,.2,.9,.6,0),c,tuple(x*.4 for x in sombre))
+    c=t.mix(t.ss(n1,.34,.68),sombre,tuple((x+y)*.27 for x,y in zip(clair,sombre))); c=t.mix(t.m('MULTIPLY',ve,.6),c,clair); c=t.mix(t.m('MULTIPLY',pt,.50),c,(.40,.49,.50))
+    nz=t.n('SeparateXYZ',i_0=t.n('NewGeometry').outputs['Normal']).outputs[2]; gv=t.m('MULTIPLY',t.ss(t.m('ADD',nz,t.m('MULTIPLY',t.noise(24.,5),1.1)),1.0,1.45),blanc*1.5,clamp=True); c=t.mix(gv,c,(.40,.46,.47)); c=t.mix(t.ss(ao,.2,.9,.6,0),c,tuple(x*.4 for x in sombre))
     ht=t.m('ADD',t.m('MULTIPLY',ve,-.5),t.m('ADD',t.m('MULTIPLY',n1,.7),t.m('MULTIPLY',t.noise(38.,4),.18))); bp=t.n('Bump',i_Strength=.8,i_Distance=.010,i_Height=ht).outputs[0]
     ro=t.m('ADD',.14,t.m('ADD',t.m('MULTIPLY',gv,.62),t.m('MULTIPLY',n1,.18)))
     return (mt,t,{'d':c,'orm':t.n('CombineColor',i_0=ao,i_1=ro,i_2=0.).outputs[0]},bp)
@@ -141,7 +148,7 @@ def m_noiror(mt,tone=(.045,.040,.036),dark=(.012,.011,.010),veine=(.78,.50,.17))
     w=t.vm('ADD',p,t.vm('SCALE',t.n('TexNoise',i_Vector=p,i_Scale=9.,i_Detail=4.).outputs[1],.075)); ed=t.n('TexVoronoi',feature='DISTANCE_TO_EDGE',i_Vector=w,i_Scale=4.6).outputs[0]; zone=t.ss(t.noise(3.1,2),.47,.55); ve=t.m('MULTIPLY',t.ss(ed,.006,.022,1,0),zone); br=t.m('MULTIPLY',t.ss(ed,.02,.06,1,0),zone)
     sc=t.img(PH+'metal_plate_h.jpg',2.2); ham=t.n('TexVoronoi',feature='SMOOTH_F1',i_Vector=p,i_Scale=38.).outputs[0]; ht=t.m('ADD',t.m('ADD',t.m('MULTIPLY',ham,.4),t.m('MULTIPLY',sc,.3)),t.m('ADD',t.m('MULTIPLY',ve,.9),t.m('MULTIPLY',br,-.35))); bp=t.n('Bump',i_Strength=.75,i_Distance=.0045,i_Height=ht).outputs[0]
     di=t.m('MAXIMUM',t.ss(ao,.35,.95,1,0),t.ss(t.noise(5.,6),.5,.75,0,.6)); c=t.mix(di,tone,dark); c=t.mix(t.m('MULTIPLY',pt,.55),c,(.20,.17,.14)); c=t.mix(ve,c,veine)
-    ro=t.m('ADD',t.m('ADD',.30,t.m('MULTIPLY',di,.3)),t.m('MULTIPLY',ve,-.08)); return (mt,t,{'d':c,'orm':t.n('CombineColor',i_0=ao,i_1=ro,i_2=t.m('MAXIMUM',ve,.75)).outputs[0]},bp)
+    ro=t.m('ADD',t.m('ADD',.47,t.m('MULTIPLY',di,.24)),t.m('MULTIPLY',ve,-.04)); return (mt,t,{'d':c,'orm':t.n('CombineColor',i_0=ao,i_1=ro,i_2=t.m('MAXIMUM',ve,.75)).outputs[0]},bp)
 def jupe(name,arm,z0,z1,r0,r1,seg=48,rows=12,cy=.02,folds=.10,seed=0,ell=(1.08,.90),flare=1.1,np_=13,eff=.03,ouvert=0.):
     """robe à plis lourds : tuyaux inégaux qui naissent à la taille et s'ouvrent vers l'ourlet"""
     q=np.random.default_rng(seed); W=q.uniform(.6,1.5,np_); A=np.cumsum(W)/W.sum()*2*math.pi; A0=np.concatenate([[0],A[:-1]]); am=q.uniform(.55,1.25,np_); nz=q.uniform(-1,1,seg)
@@ -166,3 +173,27 @@ def dechire(o,jit=.008,it=3,seed=0,garde=None):
         t=[e.other_vert(v).co-v.co for e in v.link_edges if not e.is_boundary]
         if t: v.co+=t[0].normalized()*q.uniform(-.2,1.)*jit
     bm.to_mesh(o.data); bm.free(); return o
+
+def m_vieux(mt,tone=(.160,.102,.053),dark=(.032,.024,.016),vert=1.):
+    """bronze de cloche vieilli : martelé, brun terne, vert-de-gris dans les creux, métal seulement là où l'usure l'a mis à nu"""
+    t=NT(mt); p=t.pos(); z=t.n('SeparateXYZ',i_0=p).outputs[2]; ao=t.n('AmbientOcclusion',samples=6,i_Distance=.05).outputs[1]; pt=t.ss(t.n('NewGeometry').outputs['Pointiness'],.505,.575,0,PT)
+    ham=t.n('TexVoronoi',feature='SMOOTH_F1',i_Vector=p,i_Scale=46.).outputs[0]; n1=t.noise(5.5,7,rough=.6); n2=t.noise(21.,6,rough=.6); ray=t.img(PH+'metal_plate_h.jpg',2.6)
+    cr=t.m('MAXIMUM',t.ss(ao,.45,.95,1,0),t.ss(t.m('ADD',n1,t.m('MULTIPLY',n2,.45)),.66,.90)); vd=t.m('MULTIPLY',t.m('MULTIPLY',cr,t.ss(n2,.36,.56,.25,1)),.88*vert); us=t.m('MAXIMUM',pt,t.ss(t.noise(12.,5),.60,.76,0,.55))
+    c=t.mix(t.ss(n1,.30,.70),tone,dark); c=t.mix(t.m('MULTIPLY',us,.55),c,tuple(min(1,x*1.7) for x in tone)); c=t.mix(t.ss(ao,.2,.7,.75,0),c,(.012,.011,.009)); c=t.mix(vd,c,t.mix(t.ss(n2,.4,.65),(.034,.066,.056),(.074,.122,.102)))
+    ht=t.m('ADD',t.m('ADD',t.m('MULTIPLY',ham,.55),t.m('MULTIPLY',ray,.25)),t.m('ADD',t.m('MULTIPLY',vd,.22),t.m('MULTIPLY',n2,.22))); bp=t.n('Bump',i_Strength=.8,i_Distance=.0050,i_Height=ht).outputs[0]
+    ro=t.m('ADD',t.m('ADD',.52,t.m('MULTIPLY',us,-.07)),t.m('ADD',t.m('MULTIPLY',vd,.18),t.m('MULTIPLY',n1,.08))); me_=t.m('ADD',.30,t.m('SUBTRACT',t.m('MULTIPLY',us,.62),t.m('MULTIPLY',vd,.30)),clamp=True); me_=t.m('MAXIMUM',me_,t.ss(vd,.0,.35,.62,.0))
+    return (mt,t,{'d':c,'orm':t.n('CombineColor',i_0=ao,i_1=ro,i_2=me_).outputs[0]},bp)
+
+def seul(o):
+    """ne garde que le plus grand morceau d'un seul tenant"""
+    bm=bmesh.new(); bm.from_mesh(o.data); vu=set(); L=[]
+    for v in bm.verts:
+        if v in vu: continue
+        st=[v]; vu.add(v); c=[]
+        while st:
+            a=st.pop(); c.append(a)
+            for e in a.link_edges:
+                b=e.other_vert(a)
+                if b not in vu: vu.add(b); st.append(b)
+        L.append(c)
+    L.sort(key=len); bmesh.ops.delete(bm,geom=[v for c in L[:-1] for v in c],context='VERTS'); bm.to_mesh(o.data); bm.free(); return o

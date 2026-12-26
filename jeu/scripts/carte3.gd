@@ -4,14 +4,13 @@ var ui: Ui; var tex: Texture2D; var R := 300.0; var c := Vector2.ZERO; var N: Ni
 const POUV := [["elan", "Élan", "Tu tombes plus longtemps et plus vite."], ["cratere", "Cratère", "Ton arrivée ouvre plus large."], ["rayon", "Rayon", "Il mord plus fort et boit moins."], ["main", "Main Noire", "Une pierre de plus, plus lourde."], ["peau", "Écorce", "La pierre revenue encaisse."], ["poing", "Poings", "Chaque coup pèse davantage."]]
 const PRIX := [4, 8, 14]
 static func ouvre(u: Ui, f: Callable) -> void:
-	u._fond(.93); var S := u.hud.size; var t := u._lab("La ville", 44); t.position = Vector2(u.marges.x + 40, S.y * .035); u.menu.add_child(t); var m := Carte3.new(); m.ui = u; m.N = G.niveau; m.R = S.y * .455; m.c = Vector2(S.x * .60, S.y * .5); m.set_anchors_preset(Control.PRESET_FULL_RECT); m.tex = load("res://assets/tex/ville_sol.png"); u.menu.add_child(m)
+	u._fond(.93); var S := u.hud.size; var t := u._lab("La ville", 44); t.position = Vector2(u.marges.x + 40, S.y * .035); u.menu.add_child(t); var m := Carte3.new(); m.ui = u; m.N = G.niveau; m.R = S.y * .455; m.c = Vector2(S.x * .60, S.y * .5); m.set_anchors_preset(Control.PRESET_FULL_RECT); m.tex = load("res://assets/ui/carte_ville.png"); var im := TextureRect.new(); im.texture = m.tex; im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.position = m.c - Vector2.ONE * m.R; im.size = Vector2.ONE * m.R * 2; im.mouse_filter = MOUSE_FILTER_IGNORE; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/rond.gdshader"); im.material = sm; u.menu.add_child(im); u.menu.add_child(m)
 	var v := u._colonne(u.marges.x + 40, S.y * .16); v.add_theme_constant_override("separation", 9); for e in [[Color("c9973f"), "Ce qui t'attend"], [Color("ede3cf"), "Beffroi : touche pour y aller"], [Color("d9683f"), "Foyer allumé"], [Color("3f8f83"), "Adieu"]]: var l := u._lab(e[1], 24, null, Color(Ui.IVO, .85)); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); var p := Control.new(); p.custom_minimum_size = Vector2(26, 30); p.draw.connect(func() -> void: p.draw_circle(Vector2(13, 16), 8, e[0], true, -1, true)); h.add_child(p); h.add_child(l); v.add_child(h)
 	var r := Ui.Ligne.new("Revenir"); r.pressed.connect(func() -> void: G.son("ui_retour"); f.call()); r.position = Vector2(u.marges.x + 28, S.y - u.marges.w - 98); u.menu.add_child(r)
 func _w(p: Vector3) -> Vector2: return c + Vector2(p.x, p.z) / 640.0 * R
 func _draw() -> void:
 	# le plan est rond : la ville est un anneau
-	var pts := PackedVector2Array(); var uv := PackedVector2Array(); for i in 72: var a := i * TAU / 72; var d := Vector2(cos(a), sin(a)); pts.append(c + d * R); uv.append(Vector2(.5, .5) + d * 640.0 / 1536.0)
-	draw_circle(c, R + 4, Color("14110e"), true, -1, true); draw_colored_polygon(pts, Color(1, 1, 1), uv, _plan()); draw_arc(c, R + 2, .5, TAU - .2, 90, Color(Ui.IVO, .8), 3, true)
+	draw_arc(c, R + 2, .5, TAU - .2, 90, Color(Ui.IVO, .8), 3, true)
 	for f in N.v.foyers:
 		var p := _w(f.p); if f.f > .5: draw_circle(p, 9, Color("d9683f"), true, -1, true)
 		draw_arc(p, 13, .4, TAU - .4, 24, Color("d9683f") if f.f > .5 else Color(Ui.IVO, .4), 2.5, true)
@@ -19,14 +18,6 @@ func _draw() -> void:
 	for o in N.cote.pnj: if o != null and o.has("h") and is_instance_valid(o.h) and not o.i in N.ints(G.sv.adieux) and (N.v.chaud(o.p) > .3 or o.i == N.cote.en_cours): draw_circle(_w(o.p), 7, Color("3f8f83"), true, -1, true)
 	if not N.but.is_empty(): var b := _w(N.but.p); draw_circle(b, 8, Color("c9973f"), true, -1, true); draw_arc(b, 15, 0, TAU, 28, Color("c9973f"), 3, true); draw_string(ui.F, b + Vector2(20, 8), N.but.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Ui.IVO)
 	var h := _w(N.D_.global_position); var a := -N.cam.lacet - PI / 2; draw_colored_polygon(PackedVector2Array([h + Vector2.from_angle(a) * 17, h + Vector2.from_angle(a + 2.5) * 12, h + Vector2.from_angle(a - 2.5) * 12]), Color.WHITE)
-static var _pl: ImageTexture
-func _plan() -> Texture2D:
-	# rues claires sur neige sombre, à l'encre
-	if _pl: return _pl
-	var im := tex.get_image(); if im.is_compressed(): im.decompress()
-	im.convert(Image.FORMAT_RGBA8); im.resize(512, 512, Image.INTERPOLATE_BILINEAR); var d := im.get_data(); for i in 512 * 512: var r := d[i * 4] / 255.0; var g := d[i * 4 + 1] / 255.0; var k := .16 + r * .42 - g * .06; d[i * 4] = int(clampf(k * 1.0, 0, 1) * 235); d[i * 4 + 1] = int(clampf(k * .93, 0, 1) * 225); d[i * 4 + 2] = int(clampf(k * .82, 0, 1) * 215); d[i * 4 + 3] = 255
-	im = Image.create_from_data(512, 512, false, Image.FORMAT_RGBA8, d); for o in N.v.L.o: var x := int((o[1] + 768.0) / 3.0); var y := int((o[3] + 768.0) / 3.0); im.fill_rect(Rect2i(x - 1, y - 1, 3, 3), Color(.80, .72, .58)); im.set_pixel(clampi(x - 1, 0, 511), clampi(y - 1, 0, 511), Color(.35, .31, .26)); im.set_pixel(clampi(x + 1, 0, 511), clampi(y + 1, 0, 511), Color(.35, .31, .26))
-	_pl = ImageTexture.create_from_image(im); return _pl
 func _gui_input(e: InputEvent) -> void:
 	if not (e is InputEventMouseButton and e.pressed): return
 	for i in N.P.beffrois.size(): if i in N.ints(G.sv.beff) and _w(Mats.v(N.P.beffrois[i].p)).distance_to(e.position) < 44:

@@ -170,8 +170,8 @@ func _reperes() -> void:
 		var P: Vector3 = r.p; var d := P.distance_to(G.heros.global_position); if d < r.get("min", 9.0): continue
 		var sec: bool = r.get("sec", false); if sec and (d > 70.0 or _rep_a < .3): continue
 		var arr := cam.is_position_behind(P); var q := cam.unproject_position(P); if arr: q = S - q; q.y = S.y
-		var b := Rect2(Vector2(marges.x + 170, 100), S - Vector2(marges.x + marges.z + 340, 280)); var dedans := b.has_point(q) and not arr
-		if not dedans: var ce := S / 2; var v := (q - ce); var k := minf(absf(b.size.x / 2 / maxf(absf(v.x), .01)), absf(b.size.y / 2 / maxf(absf(v.y), .01))); q = b.get_center() + v * k
+		var b := Rect2(Vector2(marges.x + 170, 100), S - Vector2(marges.x + marges.z + (560 if dern() and not G.heros.sans_pouvoir else 340), 280)); var dedans := b.has_point(q) and not arr
+		if not dedans: var ce := b.get_center(); var v := (q - ce); var k := minf(absf(b.size.x / 2 / maxf(absf(v.x), .01)), absf(b.size.y / 2 / maxf(absf(v.y), .01))); q = b.get_center() + v * k
 		if not dedans and (sec or not r.get("bord", true)): continue
 		var c := Color(r.get("c", IVO), _rep_a); hud.draw_circle(q, 11, Color(0, 0, 0, .7 * _rep_a), true, -1, true); _anneau(q, 11, .4, TAU - .4, c, 3); _txt(q + Vector2(0, 34 if (q - S * .5).length() > 190 else -22), ("%s  %d m" % [r.n, int(d)]) if r.has("n") else "%d m" % int(d), 21, Color(c.lerp(Color.WHITE, .35), .95 * _rep_a), F, HORIZONTAL_ALIGNMENT_CENTER, 340)
 var _rep_a := 1.0

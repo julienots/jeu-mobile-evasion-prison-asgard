@@ -1,6 +1,7 @@
 import sys
 from ch3_lib import *
 K=sys.argv[1]; P=[]
+if 'OUTD' in os.environ: import lib as _li; _li.OUT=os.environ['OUTD']
 def add(o,b,m):
     for x in (o if isinstance(o,(list,tuple)) else [o]):
         if b: bind(x,arm,b)
@@ -30,14 +31,17 @@ if K=='halvar':
         q=1 if s=='l' else -1; U=B('upperarm_'+s)
         add(dec(shell(me,arm,lambda v,W,G,s=s:(W[:,G['lowerarm_'+s]]>.6),.014,'brassard'+s,.010,3),420),None,'nor'); add(dec(shell(me,arm,lambda v,W,G,s=s:(W[:,G['calf_'+s]]>.62)&(v[:,2]>.13),.014,'jambiere'+s,.010,3),420),None,'nor'); add(dec(shell(me,arm,lambda v,W,G,s=s:(gw(W,G,'foot_'+s,'ball_'+s)>.5),.011,'soleret'+s,.008,3),360),None,'nor'); 
         V,F=dome((B('calf_'+s).x,B('calf_'+s).y-.062,B('calf_'+s).z+.01),(0,-1,.15),.062,.035,14,4,.08,(1,1.25)); o=mk('genou',V,F); solid(o,.007); add(o,'calf_'+s,'or')
-        if s=='r':   # épaule droite : trois lames d'acier fendu
-            for i in range(3):
-                c=(U.x+q*(.005+.046*i),U.y,U.z+(.014-.014*i)); V,F=dome(c,(q*(.55+.32*i),0,1-.2*i),.108-.008*i,.072-.006*i,20,5,.09,(1,1.06)); o=mk('ep%d'%i,V,F); solid(o,.009); m=len(o.data.vertices); add(o,{'clavicle_'+s:np.full(m,.55-.22*i),'upperarm_'+s:np.full(m,.45+.22*i)},'nor')
-        else:        # épaule gauche : un éclat de la cloche du père, cerclé
-            c=(U.x+.028,U.y,U.z-.005); V,F=dome(c,(.42,-.05,1),.168,.125,30,7,.10,(1.05,1.12)); q_=np.random.default_rng(3); J=q_.uniform(.30,1.,30); n=7
-            F=[f for f in F if not (min(f)//30==n-1 and J[(min(f)%30)]<.50)]; o=mk('eclat',V,F); dechire(o,.014,3,1); solid(o,.013); m=len(o.data.vertices); add(o,{'clavicle_l':np.full(m,.55),'upperarm_l':np.full(m,.45)},'bronze')
-            d=np.array([.42,-.05,1.]); d/=np.linalg.norm(d); a_=np.cross(d,[0,1,0]); a_/=np.linalg.norm(a_); b_=np.cross(d,a_)
-            for t_,z_ in((.62,.098),(.80,.068)): V,F=tube([np.array(c)+d*(z_*.98)+a_*math.cos(f)*.168*t_*1.05*1.03+b_*math.sin(f)*.168*t_*1.12*1.03 for f in np.linspace(0,2*math.pi,25)],[.0065]*25,6,cap=False); o=mk('filet',V,F); m=len(o.data.vertices); add(o,{'clavicle_l':np.full(m,.55),'upperarm_l':np.full(m,.45)},'bronze')
+        # épaulières : lames martelées qui se recouvrent, arête médiane, bord ébréché ; la gauche, taillée dans la cloche, est la plus abîmée
+        G_=s=='l'; q_=np.random.default_rng(3 if G_ else 8)
+        for i in range(4 if G_ else 3):
+            e=(.046 if G_ else .048)*i; c=np.array((U.x+q*(-.012+e),U.y,U.z+(.026 if G_ else .018)-.021*i)); ax=np.array((q*(.30+.30*i),0,1-.17*i)); r=(.132 if G_ else .112)-.009*i; hh=.052-.003*i; seg=30; V,F=dome(c,ax,r,hh,seg,6,.07,(1,1.10))
+            d=ax/np.linalg.norm(ax); a_=np.cross(d,[0,1,0]); a_/=np.linalg.norm(a_); y=(V[:,1]-c[1]); rd=np.linalg.norm((V-c)-np.outer((V-c)@d,d),axis=1)/r
+            V=V+np.outer(.017*np.exp(-(y/.020)**2)*np.clip(1.15-rd*.55,0,1)+(.0024 if G_ else .0018)*snoise(V,30.,40+i)*np.clip(rd*2,0,1),d)      # arête, coups de marteau
+            J=q_.uniform(0,1,seg); J=np.minimum(J,np.roll(J,1)*.8+.25) if G_ else J; p1,p2=(.42,.16) if G_ else (.14,.0)
+            V=V.copy(); F=[f for f in F if not ((min(f)//seg==5 and J[min(f)%seg]<p1) or (min(f)//seg==4 and J[min(f)%seg]<p2 and i in(0,2)))]
+            o=mk('ep%s%d'%(s,i),V,F); recalc(o); dechire(o,.010 if G_ else .005,2,11+i); solid(o,.009); m=len(o.data.vertices); k=.62-.17*i; add(o,{'clavicle_'+s:np.full(m,k),'upperarm_'+s:np.full(m,1-k)},'bronze' if (G_ and i in(0,2,3)) else 'nor')
+            for t in ((-.62,.62) if i<3 else ()):      # rivets
+                w=c+d*(hh*.80)+a_*q*0+np.array((0,1,0))*r*t; V2,F2=dome(w,d+np.array((0,t*.6,0)),.0095,.007,5,1); o=mk('rivet',V2,F2); m=len(o.data.vertices); add(o,{'clavicle_'+s:np.full(m,k),'upperarm_'+s:np.full(m,1-k)},'or')
     add(dec(me.copy() if 0 else shell(me,arm,lambda v,W,G:v[:,2]<1.57,.0,'corps',0,0),3000),None,'maille')
     from mathutils.bvhtree import BVHTree
     cu=[o for o,_ in P if o.name.startswith('cuirasse')][0]; bv=BVHTree.FromObject(cu,bpy.context.evaluated_depsgraph_get()); pts=[]
@@ -52,25 +56,37 @@ if K=='halvar':
     # cape courte lacérée
     sv=__import__('armure').solid; __import__('armure').solid=lambda o,t,arm=None:o; o=cape('cape',arm,.235,1.515,.86,.155,8,30,18,back=.20,rond=1.); __import__('armure').solid=sv; bm=bmesh.new(); bm.from_mesh(o.data); q_=np.random.default_rng(6); co=q_.uniform(0,1,30); 
     def bas(x): u=(x/.45*.5+.5)*26; i=int(max(0,min(28,u))); return .655+ .33*co[i]**1.6
-    bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.calc_center_median().z<bas(f.calc_center_median().x)],context='FACES'); bm.to_mesh(o.data); bm.free(); dechire(o,.035,2,3,lambda c:c.z>1.25); solid(o,.008); add(o,None,'cape')
+    bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.calc_center_median().z<bas(f.calc_center_median().x)],context='FACES'); bm.to_mesh(o.data); bm.free(); dechire(o,.035,2,3,lambda c:c.z>1.25); seul(o); solid(o,.008); add(o,None,'cape')
     # emblème : anneau brisé rivé sur la cuirasse, coupé en deux
-    # heaume : demi-cloche fendue, un pan manque
-    h=hz-.075; pr=[(.158,h),(.166,h+.010),(.158,h+.026),(.140,h+.062),(.128,h+.115),(.121,h+.175),(.114,h+.225),(.094,h+.268),(.058,h+.292),(.026,h+.298),(.022,h+.318)]; seg=44; V,F=lathe(pr,seg,(0,hy-.004),(.95,1.10)); q_=np.random.default_rng(14); jag=q_.uniform(-1,1,20)
-    def garde_f(f):
-        c=V[list(f)].mean(0); a=math.degrees(math.atan2(c[1]-hy,c[0])); t=(c[2]-h)/.298; i=int(t*10); g=-88+34*t+9*jag[i%20]; d=-22-30*t+9*jag[(i+7)%20]; return not (g<a<d and t<.80)
-    o=mk('heaume',V,[f for f in F if garde_f(f)]); recalc(o); dechire(o,.010,3,5,lambda c:c.z<h+.004 or c.z>h+.305); solid(o,.012); add(o,'Head','bronze')
-    # fêlures qui montent, coulées d'or
-    for A0,A1,z0,z1,sd in((-54,-70,.225,.292,1),(-20,18,.10,.24,2),(-92,-128,.13,.25,4)):
-        q_=np.random.default_rng(sd); pts=[]
-        for k in np.linspace(0,1,9): a=math.radians(A0+(A1-A0)*k+q_.uniform(-5,5)); z=z0+(z1-z0)*k; r=np.interp(h+z,[p[1] for p in pr[2:]],[p[0] for p in pr[2:]])+.006; pts.append((math.cos(a)*r*.95,hy-.004+math.sin(a)*r*1.10,h+z))
-        V2,F2=tube(pts,np.linspace(.0055,.0018,9),6); add(mk('fel',V2,F2),'Head','or')
-    for zz,rr in((.070,.140),(.232,.1145)):
-        V2,F2=tube([(math.cos(a)*rr*.95,hy-.004+math.sin(a)*rr*1.10,h+zz) for a in np.linspace(math.radians(-15 if zz<.1 else -40),math.radians(-15+275 if zz<.1 else 225),30)],[.0065]*30,6); add(mk('filet',V2,F2),'Head','bronze')
-    # fente de l'oeil sur la moitié intacte
-    V2,F2=tube([(-(.022+.066*k),hy-.1385+.040*k*k,h+.155+.016*k) for k in np.linspace(0,1,8)],[.005,.0085,.0095,.0095,.0085,.007,.005,.003],8); add(mk('oeil',V2,F2),'Head','vide')
-    V2,F2=lathe([(.080,h-.03),(.104,h+.03),(.106,h+.10),(.102,h+.18),(.080,h+.235),(.03,h+.255),(.002,h+.257)],20,(0,hy+.004),(.92,1.06)); o=mk('coiffe',V2,F2); recalc(o); add(o,'Head','voile')
+    # heaume : demi-cloche fendue. Fente en T (deux yeux, nasal, bouche ouverte jusqu'au bord), arête frontale, joue gauche éclatée
+    h=hz-.075; cy_=hy-.004; pz=[0,.010,.026,.062,.115,.175,.225,.268,.292,.300]; pr_=[.150,.157,.150,.137,.127,.121,.114,.093,.056,.024]
+    def Rm(dt,z): return np.interp(z,pz,pr_)*(1+.115*np.exp(-(dt/20.)**2)*min(1,max(0,(.30-z)/.05)))      # dt : écart en degrés à l'avant ; étrave
+    def Sf(dt,z,e=0.): a=math.radians(-90+dt); r=Rm(dt,z)+e; return (math.cos(a)*r*.95,cy_+math.sin(a)*r*1.10,h+z)
+    E0,E1,NZ,OE=.136,.176,6.,52.      # oeil : bas, haut, demi-nasal, coin extérieur (degrés)
+    dts=sorted([x*g for g in(-1,1) for x in(3.,6.,9.,14.,21.,29.,37.,45.,52.,58.,66.,78.,92.,108.,125.,143.,162.)]+[0.,180.]); zs=[0,.010,.026,.045,.064,.084,.104,.120,E0,.149,.163,E1,.188,.204,.225,.250,.272,.290,.300]; nb=len(dts); q_=np.random.default_rng(14); jag=q_.uniform(-1,1,24)
+    def ptm(dt,z):
+        x=abs(dt); f=np.exp(-((z-.156)/.030)**2)*min(1,x/50.)*(1 if x<70 else max(0,1-(x-70)/40)); return Sf(dt,z+.020*f*(1 if z>.156 else 1.25))      # regard qui se relève vers l'extérieur
+    V=np.array([ptm(dt,z) for z in zs for dt in dts])
+    def trou(i,j):
+        z=(zs[i]+zs[i+1])/2; a=dts[j]; b=dts[(j+1)%nb]; m_=(a+b)/2 if b>a else 180; oe=E0<z<E1 and NZ<abs(m_)<OE; bou=z<E0 and -9<m_<9+.0; dr=z<.104 and 9<=m_<(33-200*z)+9*jag[i]; return oe or (z<.120 and bou) or dr
+    F=[(i*nb+j,i*nb+(j+1)%nb,(i+1)*nb+(j+1)%nb,(i+1)*nb+j) for i in range(len(zs)-1) for j in range(nb) if not trou(i,j)]; F.append(tuple((len(zs)-1)*nb+j for j in range(nb)))
+    V=V+np.array([(0,0,0)])+(V-np.array([hx,cy_,h+.15]))/np.linalg.norm(V-np.array([hx,cy_,h+.15]),axis=1)[:,None]*(.0028*snoise(V,30.,9))[:,None]
+    o=mk('heaume',V,F); recalc(o); dechire(o,.006,1,5,lambda c:not (c.z<h+.112 and c.y<cy_ and .012<c.x)); solid(o,.011); add(o,'Head','bronze')
+    T_=lambda P_,r_,n_,m_,nm,**k: add(mk(nm,*tube(P_,r_,n_,**k)),'Head',m_)
+    # arête : de la nuque au nasal, haute sur le front, finie en pointe
+    A_=[Sf(180,z,.004) for z in(.235,.268,.292)]+[(0,cy_+.012,h+.306),(0,cy_-.02,h+.306)]+[Sf(0,z,e) for z,e in((.290,.006),(.262,.011),(.230,.014),(.200,.013),(.175,.010),(.150,.006),(.126,.002),(.112,-.003))]
+    T_(A_,[.005,.009,.012,.014,.015,.016,.017,.017,.016,.0135,.011,.0085,.003],7,'bronze','crete',ellip=(.62,1.25))
+    for g in(-1,1):      # sourcils et ourlet des yeux
+        T_([tuple(np.array(ptm(g*x,E1+.004))+np.array((0,-.004,0))) for x in(3,9,17,26,36,46,55)],[.007,.0085,.0085,.0080,.007,.0055,.003],6,'or' if g<0 else 'bronze','sourcil',ellip=(1,.8))
+    # fêlures, coulées d'or
+    for A0,A1,z0,z1,sd in((33,20,.105,.140,1),(56,92,.165,.255,2),(-60,-100,.185,.262,4),(-30,-44,.0,.105,7)):
+        q_=np.random.default_rng(sd); T_([Sf(A0+(A1-A0)*k+q_.uniform(-4,4),z0+(z1-z0)*k,.005) for k in np.linspace(0,1,8)],np.linspace(.0045,.0016,8),5,'or','fel')
+    T_([Sf(x,.070,.006) for x in np.linspace(40,342,26)],[.0062]*26,4,'bronze','filet'); T_([Sf(x,.232,.005) for x in np.linspace(14,346,22)],[.0055]*22,4,'bronze','filet')
+    V2,F2=lathe([(.070,h-.03),(.086,h+.03),(.088,h+.10),(.086,h+.18),(.066,h+.235),(.02,h+.258),(.002,h+.259)],18,(0,hy+.010),(.95,1.0)); o=mk('coiffe',V2,F2); recalc(o); add(o,'Head','vide')
+    for g in(-1,1):      # deux lueurs au fond : normales tournées vers l'intérieur, le liseré du shader les allume de face
+        V2,F2=dome((g*.043,hy-.0905+.010,h+.1535),(g*.25,-1,0),.0095,.004,10,2,0,(.60,1.45)); add(mk('lueur',V2,F2),'Head','lueur')
     add(echarpe((H[0],H[1]-.004,H[2]),1.,.088,2,5,-.082,.036,ep=.028),'neck_01','laine')
-    C={'laine':((.030,.026,.024),(.082,.070,.060),dict(givre=.35)),'cape':((.045,.016,.012),(.115,.040,.027),dict(givre=.2)),'toison':((.05,.042,.035),(.17,.14,.11),dict(plis=.4,givre=0.)),'voile':((.020,.018,.017),(.055,.050,.045),dict(givre=0.))}; T=12000; SZ=2048
+    C={'laine':((.030,.026,.024),(.082,.070,.060),dict(givre=.35)),'cape':((.034,.013,.011),(.082,.029,.022),dict(givre=.2)),'toison':((.05,.042,.035),(.17,.14,.11),dict(plis=.4,givre=0.)),'voile':((.020,.018,.017),(.055,.050,.045),dict(givre=0.))}; T=12000; SZ=2048
 if K in('givre','colosse_g'):
     CO=K!='givre'
     if CO:
@@ -91,7 +107,7 @@ if K in('givre','colosse_g'):
             L=[]
             for i in range(4): p=E.lerp(W,.12+.24*i); L.append(cristal((p.x,p.y+.06,p.z+.11),(q*q_.uniform(-.9,.2),q_.uniform(-.1,.9),1),q_.uniform(.08,.27),q_.uniform(.022,.042),90+i+5*(s=='r')))
             V,F=merge(L); add(mk('c',V,F,smooth=False),'lowerarm_'+s,'bloc')
-        for i,(c,r) in enumerate((((0,.30,1.42),(.24,.16,.20)),((.16,.27,1.20),(.17,.13,.17)),((-.18,.28,1.24),(.18,.14,.15)),((.02,.25,1.02),(.20,.13,.14)),((-.13,-.27,1.16),(.13,.09,.12)),((.23,-.20,.98),(.13,.12,.12)),((.12,-.235,1.10),(.13,.075,.10)))): V,F=bloc(c,r,110+i); add(mk('b',V,F,smooth=False),'spine_03' if c[2]>1.3 else 'spine_01','bloc')
+        for i,(c,r) in enumerate((((0,.30,1.42),(.24,.16,.20)),((.27,.20,1.09),(.13,.12,.17)),((-.09,.30,1.27),(.22,.15,.15)),((-.24,.20,1.04),(.12,.12,.15)),((-.13,-.27,1.16),(.13,.09,.12)),((.23,-.20,.98),(.13,.12,.12)),((.12,-.235,1.10),(.13,.075,.10)))): V,F=bloc(c,r,110+i); add(mk('b',V,F,smooth=False),'spine_03' if c[2]>1.3 else 'spine_01','bloc')
         L=[cristal((.30*math.sin(k*2.4),.33+.02*(k%2),1.15+.07*k),(.5*math.sin(k*2.4),1.,.75),.24+.12*q_.uniform(),.046,130+k) for k in range(6)]; V,F=merge(L); add(mk('c',V,F,smooth=False),'spine_03','bloc')
         # les corps pris dedans : poitrine, flanc, dos
         for (V,F),loc,rz,rx,s_,bn in zip(X,((.12,-.085,.50),(-.17,.15,.55),(.17,.18,.42)),(-18,168,205),(18,20,14),(.62,.66,.70),('spine_02','spine_02','spine_02')):
@@ -125,8 +141,9 @@ if K in('givre','colosse_g'):
     else: V,F=lathe([(.03,-.05),(.075,.02),(.080,.10),(.066,.16),(.002,.20)],12,(0,0),(1,1.05)); add(mk('trou',V+np.array([H[0],H[1]-.012,H[2]]),F),'Head','vide')
     C={'haillon':((.075,.080,.078),(.21,.225,.215),dict(givre=.9,plis=1.3)),'zz':((0,0,0),(0,0,0),{})}; T=12000 if CO else 6000; SZ=2048 if CO else 1024
 FN={k:(lambda m,v=v:m_laine(m,v[0],v[1],**v[2])) for k,v in C.items()}
-FN.update(nor=m_noiror,cuir=m_cuir,vide=m_vide,maille=m_maille,toison=FN.get('toison'),glace=lambda m:m_glace(m,(.34,.45,.46),(.016,.036,.042),.22),bloc=lambda m:m_glace(m,(.52,.64,.64),(.030,.085,.098),.30,.8),pris=lambda m:m_glace(m,(.20,.26,.26),(.010,.016,.018),.30,1.4),givre=lambda m:m_glace(m,(.60,.66,.64),(.10,.16,.17),.25,1.6),bronze=lambda m:m_or(m,(.42,.25,.10),(.07,.045,.025),18.,(.10,.21,.17),.75))
+FN.update(nor=m_noiror,cuir=m_cuir,vide=m_vide,maille=m_maille,toison=FN.get('toison'),glace=lambda m:m_glace(m,(.19,.28,.30),(.012,.030,.036),.22),bloc=lambda m:m_glace(m,(.25,.36,.38),(.020,.062,.074),.30,.8),pris=lambda m:m_glace(m,(.13,.18,.19),(.008,.014,.016),.30,1.4),givre=lambda m:m_glace(m,(.34,.42,.42),(.050,.095,.105),.25,1.6),bronze=lambda m:m_or(m,(.42,.25,.10),(.07,.045,.025),18.,(.10,.21,.17),.75))
 FN['or']=lambda m:m_or(m,(.62,.42,.15),(.13,.09,.045),26.,(.22,.24,.20),.10)
+if K=='halvar': FN['bronze']=m_vieux; FN['or']=lambda m:m_vieux(m,(.40,.275,.120),(.115,.080,.038),.45); FN['lueur']=lambda m:(m,)+(lambda t:(t,{'d':t.mix(0.,(1.,.70,.34),(0,0,0)),'orm':t.n('CombineColor',i_0=1.,i_1=1.,i_2=0.).outputs[0]},None))(NT(m))
 ks=list(dict.fromkeys(m for _,m in P)); M={k:bpy.data.materials.new(k) for k in ks}; keep=[o for o,_ in P]
 for o,k in P:
     o.data.materials.clear(); o.data.materials.append(M[k])
@@ -135,10 +152,22 @@ for o,k in P:
 if me not in keep: bpy.data.objects.remove(me)
 R={}
 for o,k in P: R[o.name.split('.')[0]]=R.get(o.name.split('.')[0],0)+sum(len(p.vertices)-2 for p in o.data.polygons)
-print(R); LOW and fond(keep,int(os.environ['LOW'])); O=join(keep,K)
+print(R); LOW and fond(keep,int(os.environ['LOW'])); 'ENVERS' in os.environ and envers(keep); 
+if K=='halvar' and not LOW:
+    FI=('heaume','ep','crete','sourcil','lueur','rivet','fel','filet','coiffe','embleme'); T_=lambda o:sum(len(p.vertices)-2 for p in o.data.polygons); A=[o for o in keep if o.name.startswith(FI)]; [dec(o,{'ep':385,'heaume':2000}.get(re.sub('[^a-z].*','',o.name)[:2] if o.name.startswith('ep') else o.name,T_(o))) for o in A]; Z=[o for o in keep if o not in A]; k=(T-260-sum(map(T_,A)))/sum(map(T_,Z)); print('fins',sum(map(T_,A)),'reste x%.2f'%k)
+    for o in Z: dec(o,T_(o)*min(1,k*(.6 if o.name.startswith('corps') else 1.15)))
+O=join(keep,K)
 if LOW:
     import lib, armure
     newuv(O,range(len(O.data.polygons)),.9); N='foule_'+os.environ['NF']; lib.OUT=S_=os.environ['SORTIE']; bake(O,[FN[k](M[k]) for k in ks],N,512); export(arm,O,N); sys.exit(0)
-dec(O,T); newuv(O,range(len(O.data.polygons))); bake(O,[FN[k](M[k]) for k in ks],K,SZ); export(arm,O,K)
+if K!='halvar': dec(O,T)
+if K=='halvar':
+    bm=bmesh.new(); bm.from_mesh(O.data); bmesh.ops.triangulate(bm,faces=bm.faces); bm.to_mesh(O.data); bm.free()
+    il=[i for i,m in enumerate(O.data.materials) if m.name.startswith('lueur')][0]; no=[(0.,0.,0.)]*len(O.data.loops)
+    for p in O.data.polygons:
+        if p.material_index==il:
+            for l in p.loop_indices: no[l]=(0.,1.,0.)
+    O.data.normals_split_custom_set(no)
+newuv(O,range(len(O.data.polygons))); bake(O,[FN[k](M[k]) for k in ks],K,SZ); export(arm,O,K)
 z=2.1 if K=='colosse_g' else 1.75
 render(PV+K+'.png',[((0,-4.7,1.3),(0,0,1.0),60 if z<2 else 46),((2.7,3.3,1.8),(0,0,1.0),60 if z<2 else 46),((.6,-1.7,1.72),(0,0,1.6),62 if z<2 else 42)],spp=16)

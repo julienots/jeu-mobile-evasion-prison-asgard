@@ -5,6 +5,7 @@ var N: NivVille; var F: Film3; var boss := false; var occupe := false; var tire 
 const NOMS := ["Le socle", "Le froid derrière toi", "Un seul bras", "Le dernier arbre", "Le marteau", "Les Hauts", "Le dernier pas", "Le dernier soir"]
 func lance() -> void:
 	F = N.film; N.D_.mort.connect(_meurt); _tour_prepare(); if int(G.sv.m3) >= 5: N.etoile = 0.0; N.aube(true); N.aube_f = 1.0
+	if G.has_meta("film_seul"): return  # essais : un film sans la mission autour
 	while true:
 		occupe = false; N.sans_marque(); var m := int(G.sv.m3); G.sauve()
 		match m:

@@ -19,6 +19,7 @@ def jeu(k,r):
     if s=='m5': return 1.,.4,.45
     if k in('m2_c','m3_d'): return 1.08,.4,.3
     if s=='m6': return .94,0,-.2
+    if k=='u_chute': return 1.0,1.,.45
     if s=='u' and 'merci' not in k: return 1.16,1.8,1.
     if s=='u': return .96,0,-.2
     if k.startswith('p_peur'): return 1.1,.8,.1
@@ -64,27 +65,31 @@ def pers(k,r,x):
     elif r in('liv','enfant'): y=shift(x,2.6 if r=='liv' else 3.2);y=P(y,2.4+dt*.7);y=y-.35*lp(y,230,1);ro=('plate',.07)
     elif r=='maud': y=shift(x,-1.2);y=P(y,-.8+dt);y=eq(y,1700,3);ro=('plate',.09)
     elif r=='orm': y=shift(x,-2.6);y=P(y,.4+dt);y=sat(y,1.3);ro=('cell',.10)
-    elif r=='vieux': y=tremble_(P(shift(x,-.6),-.6+dt),5.2,.012,.18);y=souffle(y,.16);ro=('plate',.08)
+    elif r=='vieux': y=tremble_(P(shift(x,-1.4),-2.6+dt),5.2,.012,.18);y=souffle(y,.16);ro=('plate',.08)
     elif r=='vieille': y=tremble_(P(shift(x,.4),-1.6),5.,.018,.26);y=souffle(y,.30);ro=('plate',.06)
     elif r=='femme': y=P(shift(x,.5),1.+dt);ro=('plate',.10)
     elif r=='homme': y=P(shift(x,.4),.4+dt);ro=('plate',.10)
     elif r=='garde': y=P(shift(x,-.6),-.2);y=eq(y,800,2);ro=('cell',.09)
     elif r=='fin':   # la pierre parle : grand corps, octave du dessous, grain de roche dans l'enveloppe
-        y=shift(x,-5.5);s=shift(x,-12.5);m=min(len(y),len(s));y=y[:m]+.55*lp(s[:m],700);en=np.sqrt(np.maximum(lp(y**2,14),0));en/=en.max()
+        y=shift(shift(x,-3.),-4.6,False);s=shift(x,-15.);m=min(len(y),len(s));y=y[:m]+.32*lp(s[:m],500);y=y-.45*bp(y,180,480,1);en=np.sqrt(np.maximum(lp(y**2,14),0));en/=en.max()
         g=grains(m/SR+.01,260*np.clip(en[np.minimum(np.arange(n_(m/SR+.01)),m-1)],0,1)+.01,(160,1500),(.003,.02))[:m];g/=np.abs(g).max()+1e-9
-        y=y/np.abs(y).max();y=y+.20*g*en+.35*np.sin(2*np.pi*41*np.arange(m)/SR)*en;y=eq(eq(sat(y,1.4),2300,6,1.),3600,4,1.);ro=('cath',.24)
+        y=y/np.abs(y).max();y=y+.12*g*en+.22*np.sin(2*np.pi*41*np.arange(m)/SR)*en;y=sat(y,1.2);y=y+1.1*hp(y,1500);ro=('cath',.15)
     if e>0: y=crie(y,e)
     elif e<0: y=souffle(lp(y,9000),-.42*e)
     y=np.asarray(y);y=pad(y,.1)
     if e>=.8: ro=(ro[0],ro[1]*1.5)
     if e<=-.5: ro=(ro[0],ro[1]*.7)
     return reverb(y,*ro)
+LE={'g6_e':.68,'g6_f':.76,'g6_g':.80,'g1_e':.84,'g6_a':.88,'g6_b':.82}
 def mix():
     import pyloudnorm as pl;P=OUT+'voix3.json';J=json.load(open(P)) if os.path.exists(P) else {}
     for k in cles():
         r,t=T3[k];e=jeu(k,r)[2];dsp.seed(zlib.crc32(k.encode())%10**6);x,sr=sf.read(B3+k+'.wav');assert sr==SR
         x=np.r_[np.zeros(n_(.012)),fadein(trim(x,.003),.002)];q=np.nonzero(np.abs(x)>.006*np.abs(x).max())[0];x=fadeout(x[:q[-1]+n_(.05)],.03)
-        y=cut_tail(hp(pers(k,r,x),45 if r!='fin' else 34),-50);y=comp(y/np.abs(y).max(),.3,2.5);y=fadeout(y,.15);z=y if y.shape[1]>n_(.5) else np.pad(y,((0,0),(0,n_(.5))))
+        if k=='g6_c':   # deux mots, un silence entre les deux
+            m=np.convolve(np.abs(x),np.ones(882)/882,'same');a,b=int(len(x)*.25),int(len(x)*.8);c=a+int(m[a:b].argmin());x=np.r_[lent(fadeout(x[:c],.02),SR,.70),np.zeros(n_(.95)),lent(fadein(x[c:],.005),SR,.66)]
+        elif k in LE: x=lent(x,SR,LE[k])
+        y=cut_tail(hp(pers(k,r,x),45 if r!='fin' else 34),-40 if r!='fin' else -52);y=comp(y/np.abs(y).max(),.3,2.5);y=fadeout(y,.35 if y.shape[1]>SR*1.6 else .12);z=y if y.shape[1]>n_(.5) else np.pad(y,((0,0),(0,n_(.5))))
         l=-16+(1. if e>=.8 else -1.5*(e<=-.5)) +(1. if r=='fin' else 0);y=limit(y*10**((l-pl.Meter(SR).integrated_loudness(z.T))/20),.86);sf.write(OUT+'voix_'+k+'.wav',y.T,SR,subtype='PCM_16')
         J[k]={'fichier':f'voix_{k}.wav','duree':round(y.shape[1]/SR,3),'parole':round(len(x)/SR,3),'role':r,'texte':t}
     json.dump(J,open(P,'w'),ensure_ascii=False,indent=1);print('mix',len(J))

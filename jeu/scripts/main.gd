@@ -10,6 +10,7 @@ func _ready() -> void:
 	for x in a: if x.begins_with("--pos="): G.sv.pos = Array(x.trim_prefix("--pos=").split_floats(","))
 	for x in a: if x.begins_with("--univ="): G.sv.univ = int(x.trim_prefix("--univ=")); G.sv.pouv = ["main", "rayon", "pas", "ombre"].slice(0, G.sv.univ + 1) if G.sv.univ < 4 else ["main", "rayon", "pas", "ombre", "nom"]; G.sv.stade = int(G.sv.univ); G.sv.vus = [1, 2, 3, 4]; G.sv.arrivee = false; G.sv.boss = true; G.sv.force = 1.4
 	for x in a: if x.begins_with("--m3="): G.sv.m3 = int(x.trim_prefix("--m3=")); G.sv.chap3 = true; G.sv.foy = range([0, 0, 1, 2, 3, 4, 5, 5][clampi(int(G.sv.m3), 0, 7)]); G.sv.force = 1.5; G.sv.pv_max = 130.0 + 15 * G.sv.foy.size(); G.sv.regard = 10.0 + 12 * int(G.sv.m3); G.sv.fini3 = int(G.sv.m3) >= 7
+	for x in a: if x.begins_with("--faits="): G.sv.adieux = range(int(x.trim_prefix("--faits=")))
 	for x in a: if x.begins_with("--cine="): G.sv.cine = x.trim_prefix("--cine=")
 	for x in a: if x.begins_with("--souv="): G.sv.souvenirs = range(int(x.trim_prefix("--souv="))); G.sv.defis = range(5)
 	if "--boss" in a: G.sv.boss = true; G.sv.balises = [0, 1, 2]

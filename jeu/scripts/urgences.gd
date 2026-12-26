@@ -37,7 +37,7 @@ func _toit() -> Vector3:
 		var r := sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, g + 70, p.z), Vector3(p.x, g, p.z), 1)); if r and r.position.y > g + 9 and r.position.y < g + 40 and r.normal.y > .35: return r.position
 	return Vector3.INF
 func _reussi(txt := "") -> void:
-	G.sv.urg = int(G.sv.urg) + maxi(1, cur.g.size()); N.regard(5); N.braises(2, cur.p + Vector3(0, 1.5, 0)); G.son("foule_joie" if G.a_son("foule_joie") else "souvenir", cur.p, 0); if N._etat == "libre": N.dit(txt if txt != "" else ["u_merci_1", "u_merci_2", "u_merci_3"].pick_random())
+	G.sv.urg = int(G.sv.urg) + maxi(1, cur.g.size()); N.regard(3 if float(G.sv.regard) < 60 else 1); N.braises(2, cur.p + Vector3(0, 1.5, 0)); G.son("foule_joie" if G.a_son("foule_joie") else "souvenir", cur.p, 0); if N._etat == "libre": N.dit(txt if txt != "" else ["u_merci_1", "u_merci_2", "u_merci_3"].pick_random())
 	_ferme(); G.sauve()
 func _rate(m: String) -> void: G.ui.astuce_(m, 3.0); N.regard(-3); _ferme()
 func _ferme() -> void:

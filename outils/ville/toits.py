@@ -1,10 +1,10 @@
 """Recale les points « toit » du JSON sur la collision : là où l'on tient vraiment debout."""
 from kit import *
 from mathutils.bvhtree import BVHTree
-def recale():
+def recale(noms=None):
     f=OUT+'ville_modules.json';J=json.load(open(f))
     for n,j in J.items():
-        if not j['toit']:continue
+        if not j["toit"] or (noms and n not in noms):continue
         bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath=OUT+n+'_col.glb');o=[o for o in bpy.data.objects if o.type=='MESH'][0];t=BVHTree.FromPolygons([o.matrix_world@v.co for v in o.data.vertices],[tuple(p.vertices) for p in o.data.polygons]);R=[]
         for p in j['toit']:
             H=[]
@@ -19,4 +19,4 @@ def recale():
             if all(math.dist(q,r)>1 for r in R):R.append(q)
         j['toit']=R
     json.dump(J,open(f,'w'),indent=1)
-if __name__=='__main__':recale()
+if __name__=="__main__":recale(sys.argv[1:])

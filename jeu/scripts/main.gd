@@ -2,6 +2,7 @@ extends Node
 # Déroulé : studio, chargement, titre, film, geôle, île
 const LORE := ["Il y a un million d'hivers, une étoile s'est éteinte sans bruit.", "Les juges n'ont jamais prononcé son nom depuis.", "Une chaîne d'os d'étoile ne casse pas. Elle cède.", "Quatre soleils brillent sur Asgard. Aucun n'était là avant toi.", "La pierre se souvient de la main qui l'a frappée."]
 var ui: Ui; var niv: Node; var _ch: Control; var _pr := 0.0; var _lore := ""; var _pret := false; var bot: Node; var film: Node
+const LORE3 := ["Ils se sont serrés contre toi pour ne pas geler. Ils ne savaient pas qui tu étais.", "Une lampe au col veut dire que quelqu'un attend encore.", "À la Ville, on ne dit pas adieu. On dit : garde la chaleur.", "La dernière étoile a un nom. Personne n'ose le prononcer trop fort.", "Il faut cinq foyers pour tenir une nuit. Il en restait zéro."]
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; ui = Ui.new(); add_child(ui); ui.choix.connect(_choix); var a := OS.get_cmdline_user_args(); var et := ""
 	for x in a: if x.begins_with("--etape="): et = x.trim_prefix("--etape=")
@@ -26,16 +27,21 @@ func _studio() -> void:
 	if ResourceLoader.exists("res://assets/ui/logo_studio.png"): var t := TextureRect.new(); t.texture = load("res://assets/ui/logo_studio.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.size = Vector2(620, 140); el = t
 	else: var l := ui._lab("Super Essence Studio", 52, ui.F, Color.WHITE); l.size = Vector2(900, 90); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; el = l
 	el.position = (S - el.size) / 2; el.pivot_offset = el.size / 2; el.modulate.a = 0; c.add_child(el); var tw := create_tween(); tw.tween_interval(.15); tw.tween_property(el, "modulate:a", 1.0, .35); tw.parallel().tween_property(el, "scale", Vector2.ONE, .5).from(Vector2.ONE * .9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); tw.tween_callback(func() -> void: G.son("cloche_moyenne", null, -8)); tw.tween_interval(1.35); tw.tween_property(el, "modulate:a", 0.0, .35); await tw.finished; ui.noir.color.a = 1; c.queue_free()
-func _charge(vite: bool) -> void:
+var _lot := 0
+func _charge(vite: bool, lot := 1) -> void:
+	# lot 1 : chapitres I et II ; lot 3 : la ville. Un seul lot en mémoire à la fois
+	_garde.clear(); _lot = lot; _pr = 0.0
 	_ch = Control.new(); _ch.set_anchors_preset(Control.PRESET_FULL_RECT); ui.add_child(_ch); _lore = LORE.pick_random(); _ch.draw.connect(_dessine_ch); var L := ["res://assets/chars/anims.res", "res://assets/tex/ciel_d.jpg"]
-	for n in ["heros", "vrai", "garde", "sonneur", "juge2", "juge3", "juge4", "aube"]: L.append("res://assets/chars/%s.glb" % n); for k in ["d", "n", "orm"]: L.append("res://assets/chars/%s_%s.png" % [n, k])
-	for f in ResourceLoader.list_directory("res://assets/env"): if f.ends_with(".glb"): L.append("res://assets/env/" + f)
-	for f in ResourceLoader.list_directory("res://assets/tex"): if f.get_extension() in ["jpg", "png"]: L.append("res://assets/tex/" + f)
+	for n in (["heros", "vrai", "garde", "sonneur", "juge2", "juge3", "juge4", "aube"] if lot == 1 else ["heros", "vrai", "garde", "aube", "halvar", "givre", "colosse_g", "maud", "orm", "hab_1", "hab_3", "hab_4"]): L.append("res://assets/chars/%s.glb" % n); for k in ["d", "n", "orm"]: L.append("res://assets/chars/%s_%s.png" % [n, k])
+	for f in ResourceLoader.list_directory("res://assets/env"): if f.ends_with(".glb") and f.begins_with("v_") == (lot == 3): L.append("res://assets/env/" + f)
+	for f in ResourceLoader.list_directory("res://assets/tex"): if f.get_extension() in ["jpg", "png"] and (f.begins_with("ville_") == (lot == 3)): L.append("res://assets/tex/" + f)
+	if lot == 3: L.append_array(["res://assets/env/couronne_nuit.glb", "res://assets/chars/marteau.glb"]); for f in ResourceLoader.list_directory("res://assets/chars"): if f.begins_with("foule_") and f.get_extension() in ["res", "png"]: L.append("res://assets/chars/" + f)
+	var LL := LORE3 if lot == 3 else LORE; _lore = LL.pick_random()
 	var i := 0; var tl := 0.0
 	for r in L:
 		_garde.append(load(r)); i += 1; _pr = i / float(L.size()); _ch.queue_redraw()
 		if not vite: await get_tree().process_frame
-		if i % 24 == 0: _lore = LORE[(LORE.find(_lore) + 1) % LORE.size()]
+		if i % 24 == 0: _lore = LL[(LL.find(_lore) + 1) % LL.size()]
 	_pret = true; _ch.queue_redraw(); if not vite: await get_tree().process_frame
 	_ch.queue_free(); _ch = null
 var _garde := []
@@ -48,8 +54,9 @@ func _vide() -> void:
 	for s in [ui.ctx_appui, ui.ctx_relache, ui.passe]: for c in s.get_connections(): s.disconnect(c.callable)
 	if niv: if "vivant" in niv: niv.vivant = false
 	if niv: niv.queue_free(); niv = null; G.heros = null; G.niveau = null; await get_tree().process_frame
+var _trajet := 0  # un retour au titre pendant un chargement annule la suite de ce chargement
 func titre() -> void:
-	await ui.fondu(1, .01); await _vide(); G.sv.etape_titre = true; var et: String = G.sv.etape; G.sv.etape = "cellule"; niv = NivGeole.new(); niv.name = "Titre"; add_child(niv); G.sv.etape = et; await get_tree().process_frame; await get_tree().process_frame
+	_trajet += 1; await ui.fondu(1, .01); await _vide(); G.sv.etape_titre = true; var et: String = G.sv.etape; G.sv.etape = "cellule"; niv = NivGeole.new(); niv.name = "Titre"; add_child(niv); G.sv.etape = et; await get_tree().process_frame; await get_tree().process_frame
 	niv.plan(Vector3(-1.2, .9, -6.6), Vector3(2.5, 2.45, 0), 48, .6, true); niv.heros.h.set_p("lueur", .5); G.musique("mus_titre", 2); ui.bandes = 0; ui.titre(et not in ["film"]); ui.fondu(0, 1.6)
 func _choix(c: String) -> void:
 	match c:
@@ -62,15 +69,35 @@ func _choix(c: String) -> void:
 			if not G.sv.has("avant"): G.sv.avant = [G.sv.etape, G.sv.pos]
 			chapitre3()
 func aller(et: String) -> void:
-	await ui.fondu(1, .5 if niv else .01); await _vide()
+	_trajet += 1; var tr := _trajet; await ui.fondu(1, .5 if niv else .01)
+	if tr != _trajet: return
+	await _vide()
 	if et == "cine" and G.sv.cine == "": et = "univers"
+	if _lot == 3 and et != "ville": await _charge(false)
+	if tr != _trajet: return
 	match et:
 		"film": film = Film.new(); niv = film; add_child(film); film.fini.connect(func() -> void: _geole(true))
 		"cellule": _geole(false)
-		"prison": niv = NivGeole.new(); add_child(niv); await _prechauffe(); ui.fondu(0, 1.2)
-		"ile", "nuit": niv = load("res://scripts/niv_ile.gd").new(); add_child(niv); await _prechauffe(); ui.fondu(0, 1.4)
-		"univers": niv = NivUnivers.new(clampi(int(G.sv.univ), 1, 4)); add_child(niv); await _prechauffe(); ui.fondu(0, .8); _entre(niv)
-		"ville": niv = NivVille.new(); add_child(niv); await _prechauffe(); await niv.pret_(); ui.fondu(0, 1.0); niv.commence()
+		"prison":
+			niv = NivGeole.new(); add_child(niv); await _prechauffe()
+			if tr != _trajet: return
+			ui.fondu(0, 1.2)
+		"ile", "nuit":
+			niv = load("res://scripts/niv_ile.gd").new(); add_child(niv); await _prechauffe()
+			if tr != _trajet: return
+			ui.fondu(0, 1.4)
+		"univers":
+			niv = NivUnivers.new(clampi(int(G.sv.univ), 1, 4)); add_child(niv); await _prechauffe()
+			if tr != _trajet: return
+			ui.fondu(0, .8); _entre(niv)
+		"ville":
+			if _lot != 3: await _charge("--bot3" in OS.get_cmdline_user_args(), 3)
+			if tr != _trajet: return
+			var vi := NivVille.new(); niv = vi; add_child(vi); await _prechauffe()
+			if tr != _trajet: return
+			await vi.pret_()
+			if tr != _trajet: return
+			ui.fondu(0, 1.0); vi.commence()
 		"cine": niv = Cine.new(G.sv.cine); add_child(niv); niv.fini.connect(_apres_cine)
 func _entre(n: NivUnivers) -> void:
 	var p: String = G.sv.get("don", ""); var neuf: bool = G.sv.arrivee or not n.u in NivUnivers.liste(G.sv.vus); G.sv.arrivee = false; G.sv.etape = "univers"; G.sauve()

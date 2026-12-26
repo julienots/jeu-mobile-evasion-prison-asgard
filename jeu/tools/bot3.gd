@@ -11,6 +11,7 @@ func _ready() -> void:
 		if x.begins_with("--fin="): fin = int(x.trim_prefix("--fin="))
 		if x.begins_with("--hab="): hab = float(x.trim_prefix("--hab="))
 		if x.begins_with("--cote="): cote = x.trim_prefix("--cote=")
+		if x.begins_with("--meurt="): _meurt = Array(x.trim_prefix("--meurt=").split(",")).map(func(q: String) -> float: return float(q))
 		if x.begins_with("--choix="): choix = int(x.trim_prefix("--choix="))
 		if x.begins_with("--graine="): seed(int(x.trim_prefix("--graine=")))
 		if x == "--films": films = true
@@ -39,6 +40,7 @@ func _process(dt: float) -> void:
 		if not _film: _film = true; dis("film")
 		if not films and ui.passer_ok and N.film.T > 0 and not N.film.saut and N.film._p.size() > 0: ui.passe.emit()
 		return
+	if not _meurt.is_empty() and t > _meurt[0] and N._etat == "libre" and H.etat != "mort": _meurt.pop_front(); H.pv = 1; H.invuln = 0; H.recoit(999, H.global_position + Vector3(1, 0, 0), "lourd", null)
 	_film = false; if H.pv < _pv: _deg += _pv - H.pv
 	_pv = H.pv; for b in _h.keys():
 		_h[b] -= r
@@ -148,6 +150,6 @@ func _film_seul(N: NivVille) -> void:
 		_: N.v.chaleur(int(seul), 0.0); N.D_.global_position = N.his.place(N.v.foyers[int(seul)].p + Vector3(0, 0, 12)); await N.allume(int(seul))
 	dis("fini"); get_tree().quit()
 func _att(d: float) -> void: await get_tree().create_timer(d, true).timeout
-var _ph := false
+var _ph := false; var _meurt := []
 func _photo(n: String) -> void:
 	_ph = true; await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s_%s.jpg" % [d, n], .9); _ph = false; dis("photo " + n)

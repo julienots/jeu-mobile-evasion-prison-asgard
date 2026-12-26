@@ -11,7 +11,7 @@ for p in sorted(glob.glob(A+'*.*')):
     if pk>-1: r.append(f'pic {pk:.2f}')
     if flat>8: r.append(f'plateau {flat}')
     if not np.isfinite(x).all(): r.append('NaN')
-    loop=n.startswith(('amb_','mus_')) and n[4:-4] not in ('film','mort','victoire','souvenir') or n=='chaine_tension.wav'
+    loop=n.startswith(('amb_','mus_')) and n[4:-4] not in ('film','mort','victoire','souvenir','etoile','hiver') or n in('chaine_tension.wav','foyer_boucle.wav','chute_vent.wav','foule_murmure.wav')
     if not loop and n!='mus_film.ogg' and pre>10 and not n.startswith(('coup_vide','lance','coup_lourd','lueur_s','lueur_a','soleil','fleche','voix')): r.append(f'attaque {pre:.0f} ms')
     if not loop and m[-40:].max()>.01*m.max(): r.append('fin coupée')
     if loop:

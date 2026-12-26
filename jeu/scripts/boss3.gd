@@ -1,14 +1,14 @@
 class_name Boss3 extends CharacterBody3D
 # Halvar et le Colosse de givre. Mêmes règles que le Sonneur : coups lisibles, posture, aide après chaque défaite.
 signal vaincu; signal phase_(n)
-var qui := "halvar"; var ech := 1.62; var h: Humain; var pv := 760.0; var pvm := 760.0; var aide := 0; var kd := 1.0; var posture := 0.0; var posture_max := 100.0; var etat := "scene"; var t := 0.0; var phase := 1; var niveau: Niveau; var rayon := .85; var arme: Node3D; var centre := Vector3.ZERO; var R := 28.0; var recul := Vector3.ZERO
+var qui := "halvar"; var ech := 1.62; var h: Humain; var pv := 760.0; var pvm := 760.0; var aide := 0; var kd := 1.0; var posture := 0.0; var posture_max := 175.0; var etat := "scene"; var t := 0.0; var phase := 1; var niveau: Niveau; var rayon := .85; var arme: Node3D; var centre := Vector3.ZERO; var R := 28.0; var recul := Vector3.ZERO
 var _an := ""; var _dc := 1.4; var _n := 0; var _prep := 1.0; var _im := .3; var _fait := false; var _dir := Vector3.FORWARD; var _der := ""; var _jet: Node3D; var _ps := 0.0; var arret_a := 0.0; var glace := false
 static func cree(q: String, p: Vector3, niv: Niveau, vie := 0.0) -> Boss3:
-	var b := Boss3.new(); b.qui = q; b.niveau = niv; b.glace = q == "colosse"; if b.glace: b.ech = 3.1; b.rayon = 1.6; b.pv = 520.0; b.posture_max = 120.0
+	var b := Boss3.new(); b.qui = q; b.niveau = niv; b.glace = q == "colosse"; if b.glace: b.ech = 3.1; b.rayon = 1.6; b.pv = 600.0; b.posture_max = 150.0
 	if vie > 0: b.pv = vie
 	b.pvm = b.pv; niv.add_child(b); b.global_position = p; b.centre = p; b.reset_physics_interpolation(); return b
 func _ready() -> void:
-	aide = clampi(int(G.sv.get("aide_" + qui, 0)), 0, 4); kd = 1.0 - .13 * aide; pvm *= 1.0 - .09 * aide; pv = pvm; collision_layer = 4; collision_mask = 1 | 2; floor_snap_length = .6; add_to_group("frappable"); add_to_group("cible"); var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = rayon; s.height = 1.85 * ech; c.shape = s; c.position.y = .925 * ech; add_child(c)
+	aide = clampi(int(G.sv.get("aide_" + qui, 0)), 0, 4); kd = (1.55 if not glace else 1.3) * (1.0 - .15 * aide); pvm *= 1.0 - .09 * aide; pv = pvm; collision_layer = 4; collision_mask = 1 | 2; floor_snap_length = .6; add_to_group("frappable"); add_to_group("cible"); var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = rayon; s.height = 1.85 * ech; c.shape = s; c.position.y = .925 * ech; add_child(c)
 	h = Humain.new("halvar" if not glace else "colosse_g", ech); add_child(h); h.set_p("lisere", .3); arme = Node3D.new()
 	if not glace: arme = (load("res://assets/chars/marteau.glb") as PackedScene).instantiate(); Mats.applique(arme); arme.position = Vector3(0, .10, .02); arme.rotation = Vector3(PI / 2, 0, 0); arme.scale = Vector3.ONE * .98; h.attache("hand_r").add_child(arme)
 	else: add_child(arme); h.set_p("c_lueur", Color(.55, .8, 1))
@@ -55,7 +55,7 @@ func _choisit(l: float) -> void:
 const A := {"ecrase": ["Sword_Attack", 1.15, .38], "balaye": ["Sword_Regular_C", 1.0, .60], "charge": ["Shield_Dash", 1.1, .10], "pics": ["Sword_Attack", 1.2, .38], "souffle": ["Idle_Rail_Call", 1.2, .40], "trois": ["Sword_Regular_A", .74, .22], "bond": ["NinjaJump_Start", .62, .20], "ruee": ["Sword_Dash", .85, .32], "jet": ["OverhandThrow", .9, .37], "cloche": ["Sword_Attack", 1.05, .38], "pluie": ["Idle_Rail_Call", 1.1, .40]}
 func _lance_(a: String) -> void: change("attaque"); _an = a; _n = 0; var x: Array = A[a]; _prep = x[1] * [1.18, 1.05, .95][phase - 1] * (1.0 + .05 * aide); _im = x[2]; h.joue(x[0], .18, 1.0, true); _eclat()
 func _eclat() -> void: var c := Color(1, .8, .4) if not glace else Color(.62, .86, 1); var p := h.os_monde("hand_r"); Fx.etincelles(niveau, p, 9, c, 3.5); Fx.lumiere(niveau, p, c, 4, 8, .45); h.set_p("lisere", 1.2); _son("lance_vent", -5, 1.3)
-func _fin(d: float) -> void: change("approche"); h.set_p("lisere", .3); h.sc.rotation.z = 0; _dc = d * [1.55, 1.25, 1.0][phase - 1] + randf_range(0, .5)
+func _fin(d: float) -> void: change("approche"); h.set_p("lisere", .3); h.sc.rotation.z = 0; _dc = d * [1.35, 1.0, .7][phase - 1] * (1.0 + .12 * aide) + randf_range(0, .45)
 func _bout() -> Vector3: var p := arme.global_transform * Vector3(0, 1.0, 0) if not glace else h.os_monde("hand_r"); return p
 func _touche(H: Heros, l: float, u: Vector3, portee: float, arc: float, d: float, ty: String) -> void:
 	if l < portee + rayon and (-global_basis.z).angle_to(u) < arc and absf(H.global_position.y - global_position.y) < 2.6 + ech * .4: H.recoit(d * kd, global_position, ty, self)
@@ -157,5 +157,5 @@ func frappe(d: float, de: Vector3, ty: String) -> bool:
 	elif not glace and etat == "approche" and ty != "leger": recul = u * 4
 	return true
 func _phase() -> void:
-	change("phase"); posture = 0; arme.visible = true; h.sc.rotation.z = 0; h.set_p("lisere", .5); h.joue("Idle_Rail_Call", .2, 1.2, true); _son("cloche_boss_onde" if not glace else ("colosse_g_cri" if G.a_son("colosse_g_cri") else "faille"), 5, .9); G.tremble(.9, 180); Fx.onde(niveau, global_position, 14, Color(1, .76, .4) if not glace else Color(.7, .9, 1), .8); for i in 3: var o := Garde.Orbe.new(); o.v = 13.0; niveau.add_child(o); o.global_position = global_position + Vector3(i - 1, 2.6, 0)
+	kd *= 1.14; change("phase"); posture = 0; arme.visible = true; h.sc.rotation.z = 0; h.set_p("lisere", .5); h.joue("Idle_Rail_Call", .2, 1.2, true); _son("cloche_boss_onde" if not glace else ("colosse_g_cri" if G.a_son("colosse_g_cri") else "faille"), 5, .9); G.tremble(.9, 180); Fx.onde(niveau, global_position, 14, Color(1, .76, .4) if not glace else Color(.7, .9, 1), .8); for i in 3: var o := Garde.Orbe.new(); o.v = 13.0; niveau.add_child(o); o.global_position = global_position + Vector3(i - 1, 2.6, 0)
 	phase_.emit(phase)

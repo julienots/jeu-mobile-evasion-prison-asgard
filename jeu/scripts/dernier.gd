@@ -142,7 +142,7 @@ func _oriente(v: Vector3, haut: Vector3, dt: float, k: float, mur := false) -> v
 func _corps_sol(dt: float) -> void:
 	if etat == "fige" and _fige_corps: return
 	_q = _q.slerp(Quaternion.IDENTITY, 1.0 - exp(-dt * 9.0)).normalized(); var pi := Vector3(0, 1.72, 0); h.transform = Transform3D(Basis(_q), pi - Basis(_q) * pi) if _q.get_angle() > .004 else Transform3D()
-	vol.poids = move_toward(vol.poids, 0.0, dt * 5.0); _vent_(velocity.length() if not is_on_floor() else 0.0); G.cam.dist = lerpf(G.cam.dist, 6.4, dt * 2); G.cam.fov = lerpf(G.cam.fov, 62, dt * 2.5)
+	vol.poids = move_toward(vol.poids, 0.0, dt * 5.0); _vent_(velocity.length() if not is_on_floor() else 0.0); _melee(dt); G.cam.dist = lerpf(G.cam.dist, 7.6 if G.cam.melee else 6.4, dt * 2); G.cam.fov = lerpf(G.cam.fov, 62, dt * 2.5)
 	if etat != "rayon" and fais and fais.mesh.get_surface_count() > 0: _eteint_rayon()
 var _fige_corps := false
 func _vent_(sp: float) -> void: _vent.volume_db = lerpf(_vent.volume_db, linear_to_db(clampf(sp / 48.0, .0005, .9)) - 2.0 if sp > 9 else -60.0, .12); _vent.pitch_scale = clampf(.7 + sp / 70.0, .7, 1.5)
@@ -184,6 +184,13 @@ func _lance_rocs() -> void:
 	for r in L:
 		if not is_instance_valid(r.n): continue
 		var o := Jet.new(); o.n = r.n; o.niveau = niveau; o.deg = (17.0 + 4.0 * rang("main")) * float(G.sv.force); o.but = C[i % C.size()][1] if not C.is_empty() else null; o.v = u * 30.0 + Vector3(0, 2, 0); o.ret = i * .09; niveau.add_child(o); i += 1
+var _mt := 0.0
+func _melee(dt: float) -> void:
+	# en mêlée, la caméra monte et recule un peu : les ennemis au sol restent dans l'image
+	_mt -= dt; if _mt > 0: return
+	_mt = .25; var pres := false
+	for g in niveau.gardes: if is_instance_valid(g) and g.global_position.distance_to(global_position) < 13.0: pres = true; break
+	G.cam.melee = pres; G.cam.plonge = -.30 if pres else -.16
 class Jet extends Node3D:
 	var n: Node3D; var but = null; var v := Vector3.ZERO; var ret := 0.0; var t := 0.0; var deg := 16.0; var niveau: Node; var part := false
 	func _physics_process(dt: float) -> void:

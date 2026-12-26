@@ -3,6 +3,9 @@ import sys,zlib,dsp; from dsp import *; from sfx import *; import sfx as SX
 from sfx2 import larg
 from orch import ens,hz,taiko
 SX.REG.clear(); sfx=SX.sfx
+_ct=dsp.cut_tail
+def _coupe(x,db=-50): y=_ct(x,db);return fadeout(y,min(.3,y.shape[-1]/SR*.12))   # queues plus courtes : poids de l'APK
+dsp.cut_tail=_coupe
 VO_={'a':[(760,1,90),(1250,.6,110),(2600,.25,170)],'e':[(480,1,80),(1900,.5,120),(2600,.3,170)],'o':[(470,1,80),(850,.6,100),(2500,.12,170)],'i':[(320,1,70),(2250,.45,130),(3000,.3,180)],'u':[(340,1,70),(750,.3,90),(2300,.06,170)]}
 def bouche(f,voy,souffle=.12,fem=1.,tension=.5):
     """voix humaine : source glottique bruitée (f par échantillon) à travers des formants qui glissent. voy = [(t,voyelle)]"""
@@ -60,7 +63,7 @@ def f(i): d=1.5;x=whoosh(d,1500,95,.22,1.)+1.7*sweep(130,30,d,.22)*env([(0,0),(.
 def f(i): D=5.;d=D+1.2;u=t_(d)/D*2*np.pi;x=np.stack([svf(pink(d),640+230*np.sin(2*u+k)+120*np.sin(5*u+k),1.0)+.45*svf(pink(d),2300+500*np.sin(3*u+k),1.3)+.9*lp(brown(d),170) for k in(1,2)]);return boucle_(x,D,1.2)
 @sfx('mur_pas',4,rms=-12)
 def f(i): d=.7;x=1.3*thump(R(104,122),46,d,.02,.06)+.95*stone(R(1.3,1.8),d,1.2);add(x,grains(.45,env([(0,220),(.1,90),(.45,0)],.45),(500,4200),(.002,.010)),.008,.5);add(x,bp(noise(.18),900,4200)*env([(0,0),(.03,1),(.18,0)],.18),.05,.16);return reverb(x,'cell',.1)
-@sfx('cratere',2,rms=-6,peak=.88,stereo=True)
+@sfx('cratere',2,rms=-6,peak=.88)
 def f(i):
     d=3.8;x=larg(3.*thump(96,20,d,.11,.5)+1.8*sat(lp(noise(d),3200)*ad(d,.0006,.10),2.4)+.7*lp(brown(d),190)*env([(0,1),(.8,.4),(d,0)],d))
     for k in range(16): add(x,stone(R(2,5),1.1,R(.6,1.3))+.6*thump(R(70,120),34,1.1,.03,.08),R(.02,1.5)**1.3,R(.2,.7),R(-.9,.9))
@@ -118,7 +121,7 @@ def f(i):
         for j in range(int(R(5,9))):
             d=R(.10,.15);y=bouche(glisse([(0,b*1.28*(1-.035*j)),(d,b*.95*(1-.035*j))],d),[(0,'i' if k%2 else 'a'),(d,'e')],.35,1.32,.4)*env([(0,0),(.018,1),(d*.5,.7),(d,0)],d);add(x,y/np.abs(y).max(),t,(1-.07*j)*R(.6,1)*(.5+.5*(k<2)),[-.5,.4,.8,-.8][k]);t+=R(.17,.22)
     return reverb(lp(x,6500),'cath',.22)
-@sfx('lanterne_prise',1,rms=-16,stereo=True)
+@sfx('lanterne_prise',1,rms=-16)
 def f(i):
     x=np.zeros((2,n_(2.8)));add(x,link(.45,.3),0,.25);add(x,whoosh(.6,400,1500,.4,1.),0,.3)
     for k,h in enumerate(['D5','C5','A4','D6']): a=hz(h);add(x,modal([a,a*2.76,a*5.4],[1,.28,.1],[1.,.4,.15],2.2),.08+.10*k,.4,(-1)**k*.4)
@@ -128,7 +131,7 @@ def f(i):
     d=1.;x=whoosh(d,300,1500,.12,1.2)*.8+.9*thump(170,75,d,.03,.07)+.25*modal([hz('A5'),hz('D6')],[1,.6],[.22,.15],d)
     for _ in range(14): q=.05;add(x,bp(noise(q),1500,8000)*ad(q,.0004,R(.001,.005)),R(0,.4),R(.2,.7))
     return reverb(x,'cell',.15)
-@sfx('beffroi_cloche',1,rms=-9,stereo=True)
+@sfx('beffroi_cloche',1,rms=-12,stereo=True)
 def f(i): d=9.;return reverb(np.stack([bell(98.,d,3.8,1.2,.92),bell(98.15,d,3.8,1.2,.92)])+.5*larg(bell(49,d,3.5,.6,.6)),'cath',.3)
 @sfx('choeur_lanternes',1,rms=-15,stereo=True)
 def f(i):
@@ -138,7 +141,7 @@ def f(i):
         for a in ac.split(): add(x,ens(a,3.*1.0,'mm',5,.4,.9,(.3,.45),.9,12),t,.4)
         t+=L
     return reverb(x,'cath',.45)
-@sfx('marteau_h',3,rms=-7,stereo=True)
+@sfx('marteau_h',3,rms=-7)
 def f(i):
     d=3.6;f0=[73.4,82.4,69.3][i];x=larg(2.4*thump(104,28,d,.06,.24)+1.5*sat(bp(noise(d),160,6500)*ad(d,.0005,.05),2.2)+1.2*stone(3.6,d,1.5))
     for q in(-.5,.5): add(x,bell(f0*2*(1+.02*(q>0)),d,1.5,1.5,.97),0,.8,q)
@@ -161,7 +164,7 @@ def f(i):
     for c in(0,1): x[c]+=svf(pink(d),env([(0,250),(2.8,3200),(3.2,5200),(d,900)],d),1.1)*env([(0,0),(2.8,.8),(3.05,1.2),(4.5,.5),(d,0)],d)+.7*lp(brown(d),200)*env([(0,0),(3.,1.2),(d,0)],d)
     for k,(h,g) in enumerate([('D3',.6),('A3',.6),('D4',.7),('F#4',.7),('A4',.7),('D5',.6),('A5',.3)]): add(x,ens(h,4.4-.3*k,'ah',5,1.6,1.9,(.3,1.),.9,12,fem=1.1),.3*k,g*.5)
     add(x,larg(2.2*thump(80,26,3.5,.2,.8)),2.95,1.);return reverb(sat(x,.9),'cath',.35)
-@sfx('urgence_corne',1,rms=-11,stereo=True)
+@sfx('urgence_corne',1,rms=-11)
 def f(i): x=np.zeros((2,n_(3.6)));add(x,horn(146.8,.75,.05,1.1),0,1.,-.2);add(x,horn(220.,1.9,.06,1.2),.72,1.,-.2);add(x,horn(73.4,2.6,.1,.8),0,.5,.3);return reverb(x,'cath',.42)
 @sfx('bille',1,rms=-18)
 def f(i):

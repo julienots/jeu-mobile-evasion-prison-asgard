@@ -1,7 +1,7 @@
 class_name Cam extends Node3D
 # Caméra à l'épaule : orbite au doigt, évite les murs, secousses, plans de film
 var cible: Node3D; var lacet := 0.0; var tangage := -.18; var dist := 6.4; var haut := 2.75; var c3: Camera3D; var bras: SpringArm3D
-var cine := false; var cp := Vector3.ZERO; var cl := Vector3.ZERO; var cf := 55.0; var croul := 0.0; var fov := 62.0; var cadre: Node3D = null
+var cine := false; var cp := Vector3.ZERO; var cl := Vector3.ZERO; var cf := 55.0; var croul := 0.0; var fov := 62.0; var cadre: Node3D = null; var plonge := -.16; var melee := false
 var _pos := Vector3.ZERO; var _repos := 0.0; var _t := 0.0; var melange := 1.0; var _dt := Transform3D(); var _df := 60.0; var dist_v := 6.4; var decal := .75
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -36,7 +36,8 @@ func _process(d: float) -> void:
 	elif _repos < 0.0 and hv > 2.5:
 		var av := atan2(-vit.x, -vit.z); var e := angle_difference(lacet, av)
 		if absf(e) < 2.3: lacet += e * (1.0 - exp(-d * .95)) * clampf(hv / 9.0, 0, 1)
-		tangage = lerpf(tangage, -.16, 1.0 - exp(-d * .7))
+		tangage = lerpf(tangage, plonge, 1.0 - exp(-d * .7))
+	elif melee and _repos < 0.0: tangage = lerpf(tangage, plonge, 1.0 - exp(-d * 1.4))
 	dist_v = lerpf(dist_v, dist + clampf(hv - 7.0, 0, 5) * .16, 1.0 - exp(-d * 3)); var b := Basis.from_euler(Vector3(tangage, lacet, 0)); bras.global_transform = Transform3D(b, _pos + b.x * decal * .0); bras.spring_length = dist_v
 	var l := bras.get_hit_length() if bras.get_hit_length() > 0 else dist_v; var pc := _pos + b.x * decal * clampf(l / dist_v, 0, 1) + b.z * maxf(l, .7)
 	var f := fov + clampf(hv - 8.0, 0, 6) * 1.2; var T := Transform3D(b, pc + b * (sh * .11)); T.basis = T.basis.rotated(T.basis.z.normalized(), sh.x * .012)

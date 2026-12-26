@@ -15,7 +15,8 @@ func _ready() -> void:
 	_navires(); D_.pierre(pierre_()); film = Film3.new(); film.N = self; add_child(film); his = Histoire.new(); his.N = self; cote = Adieux.new(); cote.N = self; urg = Urgences.new(); urg.N = self; add_child(his); add_child(cote); add_child(urg)
 	G.ui.ctx_appui.connect(func() -> void: if not _ctx.is_empty() and G.ui.ctx != "" and G.ui.mode == "jeu": var c := _ctx; _ctx = {}; G.ui.ctx = ""; (c.f as Callable).call())
 	_ciel(0.0); pret = true
-func pret_() -> void: while not pret: await get_tree().process_frame
+func pret_() -> void:
+	while not pret and vivant and is_inside_tree(): await get_tree().process_frame
 func commence() -> void: G.ui.montre = true; G.ui.mode = "jeu"; G.ui.bandes = 0; _musique(); his.lance()
 func ints(a: Array) -> Array: return a.map(func(x: Variant) -> int: return int(x))
 func texte(k: String) -> String: return T3[k][1] if T3.has(k) else ""
@@ -32,18 +33,50 @@ func feu(p: Vector3, t: float, lum := true) -> Node3D:
 	var b := CPUParticles3D.new(); b.amount = 16; b.lifetime = 2.6; b.preprocess = 2.6; var mb := QuadMesh.new(); mb.size = Vector2.ONE * .10; var sb := StandardMaterial3D.new(); sb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sb.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; sb.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; sb.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sb.albedo_texture = rond(); sb.albedo_color = Color(2.2, 1.1, .4); mb.material = sb; b.mesh = mb; b.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; b.emission_sphere_radius = t * .5; b.gravity = Vector3(.5, 1.6, 0); b.initial_velocity_min = .5; b.initial_velocity_max = t; b.spread = 40; b.direction = Vector3.UP; n.add_child(b)
 	var l := lueur(Vector3.ZERO, t * 1.2); l.queue_free(); if lum: var o := omni(Vector3(0, t * .6, 0), Color(1, .62, .28), 5.0, t * 9.0, n); n.set_meta("l", o)
 	return n
+func _bouche(a: Vector3, b: Vector3) -> bool: return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1)).is_empty()
+var _net := 0.0
+func _place_nette(c: Vector3, u: Vector3) -> Vector3:
+	# autour de la vasque, l'endroit le plus proche de lui où aucun montant ne gêne ni le profil ni le visage
+	var mu := u; var ms := 1e9; for k in [0, 1, -1, 2, -2, 3, -3, 4, -4, 6, -6, 8, -8, 10, -10]:
+		var w := u.rotated(Vector3.UP, k * .2); var q := c + w * 5.6; q.y = sol(q + Vector3(0, 3, 0), 6).y; if q.y > c.y + 1.7 or not libre_en(q + Vector3(0, 1.4, 0), .6): continue
+		_angle(q + Vector3(0, 2.1, 0), w, 9.0, .12, c + w * 3.5 + Vector3(0, 3.5, 0)); var n: float = _net; var te := q + Vector3(0, 2.6, 0); _angle(te, w, 2.9, -.55, te); n += _net + absf(k) * .2
+		if n < ms: ms = n; mu = w
+	return mu
+func _angle(t: Vector3, u: Vector3, d: float, vers: float, mi: Vector3) -> Vector3:
+	# de côté, en évitant les montants : l'angle le plus proche de celui voulu d'où rien ne cache le personnage
+	var co := u.cross(Vector3.UP); var mw := co; var ms := 1e9; for sg in [1.0, -1.0]: for x in 9:
+		var de := (x - 4) * .16; var w: Vector3 = (co * sg + u * (vers + de)).normalized(); var n := absf(de) + (0.0 if sg > 0 else .05); var o := mi + w * d
+		for y in [-1.0, 0.0, .5]: for z in [-.5, 0.0, .5]: if _bouche(o, t + Vector3(0, y, 0) + w.cross(Vector3.UP) * z): n += 1.0
+		if _bouche(o, o + Vector3(0, .6, 0)) or not libre_en(o, .4): n += 4.0
+		if n < ms: ms = n; mw = w
+	_net = ms; return mw
+func _belle_vue(c: Vector3, u: Vector3) -> Vector3:
+	# la direction où rien ne passe entre la caméra qui recule et le foyer
+	var mw := u; var ms := -1e9; for k in 24:
+		var w := u.rotated(Vector3.UP, TAU * k / 24.0); var n := -absf(angle_difference(0.0, TAU * k / 24.0)) * .3
+		for e in 9:
+			var z := e / 8.0; var q := c + w * lerpf(24, 70, z) + Vector3(0, lerpf(13, 52, z), 0); if not libre_en(q, 4.5): n -= 3.0
+			for x in [-6.0, 0.0, 6.0]: if _bouche(q, c + w * 9.0 + w.cross(Vector3.UP) * x + Vector3(0, 9, 0)): n -= 1.0
+		if n > ms: ms = n; mw = w
+	return mw
 func allume(i: int, long := true) -> void:
 	# il donne sa chaleur ; la ville revient, la pierre aussi
-	var f: Dictionary = v.foyers[i]; var c: Vector3 = f.p; _etat = "scene"; var u: Vector3 = D_.global_position - c; u.y = 0; u = u.normalized() if u.length() > .5 else Vector3.BACK; var pied := c + u * 5.6; pied.y = sol(pied + Vector3(0, 3, 0), 6).y
+	var f: Dictionary = v.foyers[i]; var c: Vector3 = f.p; _etat = "scene"; var u: Vector3 = D_.global_position - c; u.y = 0; u = u.normalized() if u.length() > .5 else Vector3.BACK; u = _place_nette(c, u); var pied := c + u * 5.6; pied.y = sol(pied + Vector3(0, 3, 0), 6).y
 	scene_on(); if long: await G.ui.fondu(1, .25); D_.global_position = pied; D_.rotation.y = atan2(u.x, u.z); D_.cap = D_.rotation.y; D_.reset_physics_interpolation(); G.ui.fondu(0, .4)
-	D_.fige("Spell_Simple_Enter", .2); G.musique("", 1.0); G.son("lueur_absorption", null, 2, .7); var cote_ := u.cross(Vector3.UP); film.plan(pied + u * 3.6 + cote_ * 2.6 + Vector3(0, 1.4, 0), c + Vector3(0, 4.2, 0), 50, pied + u * 2.6 + cote_ * 2.0 + Vector3(0, 1.8, 0), c + Vector3(0, 4.6, 0), 44, 2.6); create_tween().tween_method(D_.h.set_lueur, 1.0, 4.5, 2.0); await attend(2.2); if not vivant: return
+	D_.fige("Spell_Simple_Enter", .2); G.musique("", 1.0); G.son("lueur_absorption", null, 2, .7); var mi := c + u * 3.5 + Vector3(0, 3.5, 0); var ti := pied + Vector3(0, 2.1, 0); var k1 := _angle(ti, u, 9.0, .12, mi); var cote_ := u.cross(Vector3.UP) * signf(k1.dot(u.cross(Vector3.UP)))
+	# de profil : lui à gauche, la vasque éteinte à droite, et la flamme entre les deux
+	D_.h.anneau.visible = false; var lx := [omni(pied + k1 * 3.0 + u * .8 + Vector3(0, 3.2, 0), Color(.72, .84, 1), 6.0, 8.0), omni(c + u * 3.2 + cote_ * 1.6 + Vector3(0, 4.6, 0), Color(1, .62, .28), .0, 12.0)]
+	film.plan(mi + k1 * 9.0 + Vector3(0, .9, 0), mi + Vector3(0, -.2, 0), 47, mi + k1 * 8.0 + Vector3(0, 1.6, 0), mi + Vector3(0, .2, 0), 47, 4.6); create_tween().tween_method(D_.h.set_lueur, 1.0, 4.5, 2.0); await attend(2.2); if not vivant: return
 	D_.h.joue("Spell_Simple_Shoot", .1, .6); G.son("foyer_allume" if G.a_son("foyer_allume") else "soleil_eteint", null, 3); G.tremble(.9, 220); if feux[i] == null: feux[i] = feu(c + Vector3(0, 3.1, 0), 3.2)
 	feux[i].scale = Vector3.ONE * .1; create_tween().tween_property(feux[i], "scale", Vector3.ONE, 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); CosFx.eclair(self, c + Vector3(0, 5, 0), 20, Color(1, .75, .42), .7, 1.2); Fx.onde(self, c, 26, Color(1, .74, .4), 1.4); create_tween().tween_method(D_.h.set_lueur, 4.5, 1.0, 2.4)
 	# l'onde de chaleur court dans les rues, vue d'en haut
-	var R := v.rayon(i); create_tween().tween_method(func(r: float) -> void: v.chaleur(i, 1.0, r), 8.0, R, 7.0).set_trans(Tween.TRANS_SINE); await attend(1.3); if not vivant: return
-	film.plan(c + u * 26 + cote_ * 10 + Vector3(0, 15, 0), c + Vector3(0, 5, 0), 56, c + u * 74 + cote_ * 34 + Vector3(0, 58, 0), c - u * 30, 60, 6.0); G.son("foule_joie", null, -4); await attend(5.6); if not vivant: return
+	create_tween().tween_property(lx[1], "light_energy", 5.0, .5); var R := v.rayon(i); create_tween().tween_method(func(r: float) -> void: v.chaleur(i, 1.0, r), 8.0, R, 8.4).set_trans(Tween.TRANS_SINE); await attend(2.4); if not vivant: return
+	var w := _belle_vue(c, u); film.plan(c + w * 24 + Vector3(0, 13, 0), c + Vector3(0, 6, 0), 54, c + w * 70 + Vector3(0, 52, 0), c - w * 26, 60, 6.0); G.son("foule_joie", null, -4); await attend(5.6); if not vivant: return
 	if not i in ints(G.sv.foy): G.sv.foy.append(i); G.sv.pv_max = float(G.sv.pv_max) + 15; G.sv.force = float(G.sv.force) + .08; regard(8); braises(4)
-	var m := D_.h.os_monde("hand_r"); film.plan(m + u * 1.5 - cote_ * .7 + Vector3(0, .25, 0), m, 40, m + u * 1.2 - cote_ * .4 + Vector3(0, .2, 0), m + Vector3(0, .05, 0), 34, 3.4); G.son("roche_craque", null, 1, .7); D_.pierre(pierre_(), 2.6); Fx.eclats(self, m, 5, "falaise", 1.5, .05); await attend(1.4); G.son("roche_craque", null, -2, .55); await attend(1.8); if not vivant: return
+	# la pierre revient sur lui : visage et épaule, éclairés par le feu qu'il vient de rendre
+	D_.h.joue("Idle_Loop", .3, .5); await get_tree().process_frame; var m := D_.h.os_monde("Head") + Vector3(0, -.22, 0); lx[0].position = m + cote_ * 1.8 + u * 1.4 + Vector3(0, .8, 0); var k3 := _angle(m, u, 2.9, -.55, m); film.plan(m + k3 * 2.9 + Vector3(0, .1, 0), m, 40, m + k3 * 2.3 + Vector3(0, .15, 0), m, 34, 3.6); G.son("roche_craque", null, 1, .7); D_.pierre(pierre_(), 2.6); Fx.eclats(self, m, 5, "falaise", 1.5, .05); await attend(1.4); G.son("roche_craque", null, -2, .55); await attend(1.8); if not vivant: return
+	D_.h.anneau.visible = true
+	for q in lx: q.queue_free()
 	D_.pv = float(G.sv.pv_max); G.ui.lieu(f.nom + " brûle de nouveau"); scene_off(); _etat = "libre"; G.sauve(); G.son("sauvegarde", null, -5); _musique()
 func eteint_feux(on: bool) -> void:
 	for f in feux: if f != null and is_instance_valid(f): f.visible = not on

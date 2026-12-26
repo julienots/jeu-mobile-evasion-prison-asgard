@@ -16,7 +16,12 @@ func _marges() -> void:
 func OS_mobile() -> bool: return DisplayServer.get_name() == "android"
 func voile_noir(a: float, b: float) -> void:
 	var tw := create_tween(); tw.tween_property(noir, "color:a", 1.0, a); tw.tween_property(noir, "color:a", 0.0, b)
-func fondu(a: float, d: float) -> Signal: var tw := create_tween(); tw.tween_property(noir, "color:a", a, d); return tw.finished
+var _tn := 0  # seul le dernier fondu demandé agit ; les anciens finissent sans rien toucher, donc personne n'attend pour rien
+func noir_net() -> void: _tn += 1; noir.color.a = 1.0
+func fondu(a: float, d: float) -> Signal:
+	_tn += 1; var n := _tn; var a0 := noir.color.a; var tw := create_tween(); tw.tween_method(_fd.bind(n), a0, a, d); return tw.finished
+func _fd(x: float, n: int) -> void:
+	if n == _tn: noir.color.a = x
 func objectif_(s: String) -> void: objectif = s; _obj_t = 0.0
 func lieu(s: String) -> void: titre_lieu = s; _tl_t = 0.0
 func astuce_(s: String, d := 5.0) -> void: astuce = s; _as_t = d

@@ -22,8 +22,8 @@ def envers(L):
             bm=bmesh.new(); bm.from_mesh(o.data); r=bmesh.ops.duplicate(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:]); f=[x for x in r['geom'] if isinstance(x,bmesh.types.BMFace)]; bmesh.ops.reverse_faces(bm,faces=f); bm.normal_update()
             for v in {v for x in f for v in x.verts}: v.co+=v.normal*.004
             bm.to_mesh(o.data); bm.free()
-GARDE=('robe','manteau','tunique','haillon','embleme','moufle','bottine','sangle','plaque')
-POIDS={'pant':3.2,'ceint':.4,'col':.4,'fourrure':.5,'echarpe':.55,'ourlet':.45,'sac':.4,'torse':1.6,'visage':.6,'fib':.6,'barbe':.8,'c':.6}
+GARDE=('capuche','robe','manteau','tunique','haillon','embleme','moufle','bottine','sangle','plaque')
+POIDS={'pant':3.2,'ceint':.9,'col':.4,'fourrure':.5,'echarpe':.55,'ourlet':.45,'sac':.4,'torse':1.6,'visage':.6,'fib':.6,'barbe':.8,'c':.6}
 def fond(L,n):
     """version de foule : soude les coutures, réduit chaque morceau selon son importance, laisse les jupes entières (une réduction les replie)"""
     T=lambda o:sum(len(p.vertices)-2 for p in o.data.polygons); nm=lambda o:re.sub(r'\W.*','',o.name)
@@ -54,23 +54,33 @@ def grid(rows,cols,f,wrap=False):
     for i in range(rows):
         for k in range(cols): b=i*c+k; q=i*c+(k+1)%c; F.append((b,q,q+c,b+c))
     return np.array(V),F
-def capuche(H,W=.128,top=.25,av=.17,ar=.17,bas=-.115,k=1.,cols=22,rows=11,seed=0,pointe=.03,th=.014):
-    """vraie capuche : arceaux du bord avant jusqu'à la pointe arrière, creuse, bord roulé"""
-    hx,hy,hz=H; r=np.random.default_rng(seed); ph=r.uniform(0,6,4)
+def capuche(H,W=.128,top=.25,av=.17,ar=.17,bas=-.115,k=1.,cols=32,rows=19,seed=0,pointe=.03,th=.014):
+    """capuche ovoïde : bord avant courbe et affaissé, sommet vers l'arrière, étoffe qui retombe en plis sur la nuque"""
+    if LOW: cols,rows=14,9
+    hx,hy,hz=H; r=np.random.default_rng(seed); ph=r.uniform(0,6,4); ym=.030; zm=.070; T=top+.012+pointe*.5; sm=lambda x,a,b:(lambda t:t*t*(3-2*t))(min(1,max(0,(x-a)/(b-a)))); FR=.44
     def f(u,q):
-        a=(q*2-1); y=-av+(av+ar)*u; w=W*(1.-.10*(1-u)**3)*max(0.,1-max(0,(u-.36)/.64)**2.6)**.5+.002; zt=top*(1-.42*max(0,(u-.30)/.70)**2)+pointe*math.sin(u*math.pi)
-        lim=.62; s=1 if a>0 else -1; b=abs(a)
-        if b<lim: g=b/lim*math.pi/2; x=w*math.sin(g)**.92; z=(zt-.075)*math.cos(g)**.88+.075
-        else: g=(b-lim)/(1-lim); x=w*(1-.10*math.sin(g*math.pi)*(1-u)+.22*g*g); z=.075+(bas-.055*u*u-.075)*g
-        y2=y-(1-u)**2*.045*max(0,math.cos(b*math.pi/2))+(1-u)*.050*max(0,b-.45)      # visière qui avance en haut, joues qui reculent
-        fr=.006*math.sin(a*9+ph[0]+u*5)*math.sin(u*math.pi)+.005*math.sin(a*17+ph[1])*u; m=1+fr*6
-        return (hx+s*x*m*k,hy+y2*k,hz+z*k*(1+fr*2))
-    V,F=grid(rows,cols,f); o=mk('capuche',V,F); recalc(o); bm=bmesh.new(); bm.from_mesh(o.data); bm.normal_update()
+        a=(q*2-1); s=1 if a>0 else -1; b=abs(a); lim=.62
+        if u<FR: t=u/FR; y=-av+(ym+av)*t; ro=1-.13*(1-t)**2; zt=T-.078*(1-t)**2.3            # du bord au sommet du crâne
+        else: t=(u-FR)/(1-FR)*math.pi/2; y=ym+(ar-ym)*math.sin(t); ro=max(0,math.cos(t))**.92 if u<.999 else 0.; zt=zm+(T-zm)*max(0,math.cos(t))**.80      # calotte arrière
+        ba=max(0,(u-FR)/(1-FR)); w=W*ro
+        if b<lim: g=b/lim*math.pi/2; x=w*math.sin(g); z=zm+(zt-zm)*math.cos(g)**.94; l=0.
+        else: g=(b-lim)/(1-lim); l=g; x=w*(1-.13*math.sin(g*math.pi)*(1-ba)+.20*g*g)+.052*ba*g*g*(1-ba**6); z=zm+(bas-.050*ba*ba-zm)*g
+        # bord avant : visière basse au front, tempes en retrait, retour vers le col
+        e=(1-u)**2.2; y+=e*(.010*math.cos(b*math.pi/2)**2-.016*math.exp(-((b-.36)/.17)**2)+.034*sm(b,.42,.76)-.026*sm(b,.80,1.)); z-=(1-u)**4*(.016*math.exp(-(a/.17)**2)+.007*math.sin(a*7+ph[2]))
+        # nuque : l'étoffe se creuse sous le crâne puis s'écarte en plis tombants
+        nu=math.sin(ba*math.pi/2)**2; y+=nu*(l*l*.034-.026*math.exp(-((z+.020)/.060)**2)); d=(0 if LOW else .0125)*math.cos((1-ba)*math.pi/2*6.2)*sm(l,.02,.75)*sm(ba,.05,.45)+.005*math.sin(a*11+ph[1])*(1-e)*sm(b,.1,.4)*(1-ba**3)
+        n=np.array((x*s/max(W,.01),(y-ym)/max(ar,.01)*.9,(z-zm)/max(T,.01)*(1 if z>zm else 0))); n=n/max(1e-6,np.linalg.norm(n)); return (hx+(s*x+n[0]*d)*k,hy+(y+n[1]*d)*k,hz+(z+n[2]*d)*k)
+    V,F=grid(rows,cols,f); o=mk('capuche',V,F); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm,verts=[v for v in bm.verts if abs(v.co.x-hx)<.006*k and v.co.y>hy+.04*k],dist=.0012*k); bmesh.ops.dissolve_degenerate(bm,edges=bm.edges,dist=.0002); bm.to_mesh(o.data); bm.free(); recalc(o); bm=bmesh.new(); bm.from_mesh(o.data); bm.normal_update()
     if sum((v.normal.dot(v.co-Vector((hx,hy,hz+.08*k))) for v in bm.verts))<0: bmesh.ops.reverse_faces(bm,faces=bm.faces)
     bm.to_mesh(o.data); bm.free(); bpy.context.view_layer.objects.active=o
     if not LOW: md=o.modifiers.new('s','SOLIDIFY'); md.thickness=th*k; md.offset=-1; bpy.ops.object.modifier_apply(modifier='s')
     # bord roulé
     R=[f(0,q) for q in np.linspace(0,1,cols+1)]; V2,F2=tube(R,[.011*k]*len(R),6); b=mk('ourlet',V2,F2); o.data.shade_smooth(); return [o,b]
+def lie_capuche(L,arm,H,k=1.):
+    """le bas de la capuche reste sur la nuque quand la tête s'incline"""
+    for o in L:
+        v=verts(o); n=np.clip((.045*k-(v[:,2]-H[2]))/(.15*k),0,1)*np.clip((v[:,1]-H[1]+.055*k)/(.115*k),0,1); n=n*n*(3-2*n)*.75; bind(o,arm,{'Head':1-n,'neck_01':n*.55,'spine_03':n*.45})
+    return L
 def visage(H,k=1.):
     V,F=lathe([(.002,-.05),(.045,-.035),(.068,.0),(.078,.06),(.080,.11),(.066,.16),(.036,.19),(.002,.198)],16,(0,0),(1,1.12)); V=V*k+np.array([H[0],H[1]-.012*k,H[2]]); o=mk('visage',V,F); recalc(o); return o
 def chale(U,zn,LS,LF,LB,cy=.03,seed=0,seg=48,rows=10,plis=.013,r0=.085,yav=.185,yar=.175,arm_r=.085,pointu=0.,th=.011,effil=.02):
@@ -86,19 +96,21 @@ def chale(U,zn,LS,LF,LB,cy=.03,seed=0,seg=48,rows=10,plis=.013,r0=.085,yav=.185,
 def lie_epaules(o,arm,U,pel=0.,t0=-.05,t1=.10):
     v=verts(o); x=np.abs(v[:,0]); e=np.clip((x-(U[0]+t0))/(t1-t0),0,1); e=e*e*(3-2*e); e*=1-.92*np.clip((U[2]+.035-v[:,2])/.13,0,1); L=v[:,0]>0; cl=np.clip(1-np.abs(x-U[0]*.62)/.10,0,1)*(1-e)*.55; bas=np.clip((1.30-v[:,2])/.30,0,1)*(1-e)
     bind(o,arm,{'upperarm_l':e*L,'upperarm_r':e*~L,'clavicle_l':cl*L,'clavicle_r':cl*~L,'spine_03':(1-e-cl)*(1-bas),'spine_01':(1-e-cl)*bas}); return o
-def manches(arm,seed=0,r=.070,ev=.055,plis=.010,th=.008,n=20,seg=16,cut=1.):
-    O=[]; q_=np.random.default_rng(seed)
+def manches(arm,seed=0,r=.070,ev=.055,plis=.010,th=.008,n=20,seg=16,cut=1.,sous=0.):
+    O=[]; q_=np.random.default_rng(seed)   # sous : longueur d'épaule couverte par la pèlerine, où la manche s'affine
     for s in 'lr':
         U,E,W=[arm.data.bones[b+s].head_local for b in('upperarm_','lowerarm_','hand_')]; pts=[];rad=[]
         for k in np.linspace(0,cut,n):
             p=(U+(U-E).normalized()*.05).lerp(E,k*2) if k<.5 else E.lerp(W,(k-.5)*2); pts.append((p.x,p.y,p.z-.30*ev*max(0,k-.5))); rad.append(r*(1+.18*math.exp(-((k-.5)/.12)**2))+ev*max(0,k-.45)**1.3*1.7+plis*(math.sin(k*41+q_.uniform(0,1))+.6*math.sin(k*67))*(.35+.65*math.exp(-((k-.52)/.22)**2)))
+        if sous: rad=[q*(1-.42*float(np.clip((sous-(abs(p[0])-abs(U.x)))/.06,0,1))) for p,q in zip(pts,rad)]
         V,F=tube(pts,rad,seg,.02,seed+1,cap=False,ellip=(1,1.12)); o=mk('manche'+s,V,F); recalc(o); solid(o,th); v=verts(o); k=np.abs(v[:,0]); e=np.clip((k-abs(E.x)+.05)/.10,0,1); cl=np.clip((abs(U.x)+.04-k)/.08,0,1); bind(o,arm,{'clavicle_'+s:cl*.6,'upperarm_'+s:(1-e)*(1-cl*.6),'lowerarm_'+s:e*(1-cl*.6)}); O.append(o)
     return O
-def echarpe(H,k=1.,r=.105,tours=3,seed=0,z=-.075,haut=.05,bout=True,ep=.030):
+def echarpe(H,k=1.,r=.105,tours=3,seed=0,z=-.075,haut=.05,bout=True,ep=.030,dans=.100):
     r_=np.random.default_rng(seed); L=[]
     for i in range(tours):
         ph=r_.uniform(0,6); P=[((r+.012*(tours-i)+.006*math.sin(a*3+ph))*math.cos(a)*1.02,-.004+(r+.012*(tours-i)+.006*math.sin(a*2+ph))*math.sin(a)*1.12-.012,z+haut*i+.014*math.sin(a+ph)-.012*math.sin(a*2)) for a in np.linspace(0,2*math.pi,25)]; L.append(tube(P,[ep*(1+.14*math.sin(j*1.7+ph)) for j in range(25)],9,cap=False,ellip=(.72,1.15)))
-    V,F=merge(L); o=mk('echarpe',V*k+np.array(H),F); recalc(o); return o
+    V,F=merge(L); V=np.array(V,float); ax=np.abs(V[:,0]); m=dans*.8; V[:,0]=np.sign(V[:,0])*np.where(ax>m,m+(dans-m)*np.tanh((ax-m)/(dans-m)),ax)   # l'écharpe reste sous la capuche
+    o=mk('echarpe',V*k+np.array(H),F); recalc(o); return o
 def cristal(p,d,L,r,seed=0,n=6):
     """aiguille de glace à facettes"""
     q=np.random.default_rng(seed); d=np.array(d,float); d/=np.linalg.norm(d); a=np.cross(d,[.3,.9,.2]); a/=np.linalg.norm(a); b=np.cross(d,a); V=[];F=[]; J=q.uniform(.75,1.2,n)
@@ -154,7 +166,7 @@ def jupe(name,arm,z0,z1,r0,r1,seg=48,rows=12,cy=.02,folds=.10,seed=0,ell=(1.08,.
     q=np.random.default_rng(seed); W=q.uniform(.6,1.5,np_); A=np.cumsum(W)/W.sum()*2*math.pi; A0=np.concatenate([[0],A[:-1]]); am=q.uniform(.55,1.25,np_); nz=q.uniform(-1,1,seg)
     def fold(a,t):
         a%=2*math.pi; i=int(np.searchsorted(A,a,side='right'))%np_; g=(a-A0[i])/(A[i]-A0[i]); tu=math.sin(math.pi*g)**.75-.62; return folds*am[i]*tu*(.10+.90*t**.9)+.012*math.sin(a*5+t*7+seed)*t
-    if LOW: seg=26; rows=max(4,rows//2); folds*=.6; nz=nz[:seg]
+    if LOW: seg=26; rows=min(5,max(4,rows//2)); folds*=.6; nz=nz[:seg]
     pr=[(r0+(r1-r0)*(i/rows)**flare,z0+(z1-z0)*i/rows) for i in range(rows+1)]; V,F=lathe(pr,seg,(0,cy),ell,fold); V[-seg:,2]+=eff*nz
     if ouvert:
         F=[f for f in F if not (abs(V[list(f)].mean(0)[0])<ouvert*(z0-V[list(f)].mean(0)[2]) and V[list(f)].mean(0)[1]<cy)]

@@ -4,7 +4,7 @@ import json,sys,os,re,unicodedata,zlib,numpy as np,scipy.signal as S,soundfile a
 import dsp,voix; from dsp import *; from voix import shift,chuchote,eq,pad,lent
 from difflib import SequenceMatcher
 T3=json.load(open('/home/user/millionieme-hiver/jeu/assets/textes3.json'));B3='/opt/tk/voix/brut3/';os.makedirs(B3,exist_ok=True)
-VO={'aube':'F3','halvar':'M4','liv':'F4','enfant':'F2','maud':'F2','orm':'M3','vieux':'M1','vieille':'F5','femme':'F5','homme':'M1','garde':'M5','fin':'M2'}
+VO={'aube':'F3','halvar':'M4','liv':'F4','enfant':'F2','maud':'F2','orm':'M3','vieux':'M1','vieille':'F5','femme':'F5','homme':'M1','garde':'M2','fin':'M5'}
 VI={'aube':.76,'halvar':.84,'liv':.84,'enfant':.95,'maud':.80,'orm':.84,'vieux':.74,'vieille':.70,'femme':.84,'homme':.86,'garde':.80,'fin':.70}
 # scène : (vitesse x, demi-tons, effort -1 murmure .. +1 crié)
 def jeu(k,r):
@@ -19,7 +19,7 @@ def jeu(k,r):
     if s=='m5': return 1.,.4,.45
     if k in('m2_c','m3_d'): return 1.08,.4,.3
     if s=='m6': return .94,0,-.2
-    if k=='u_chute': return 1.0,1.,.45
+    if k=='u_chute': return .93,1.,.35
     if s=='u' and 'merci' not in k: return 1.16,1.8,1.
     if s=='u': return .96,0,-.2
     if k.startswith('p_peur'): return 1.1,.8,.1
@@ -36,7 +36,9 @@ def entends(W,x,sr):
     y=S.resample_poly(x,16000,sr).astype('float32');return ' '.join(g.text for g in W.transcribe(np.r_[np.zeros(3000,'f4'),y,np.zeros(6000,'f4')],language='fr',beam_size=3)[0]).strip()
 def brut(prises=4):
     from supertonic import TTS; from faster_whisper import WhisperModel
-    T=TTS(intra_op_num_threads=2);W=WhisperModel('small',compute_type='int8',cpu_threads=2);R=json.load(open(B3+'brut.json')) if os.path.exists(B3+'brut.json') else {}
+    T=TTS(intra_op_num_threads=2)
+    for k,i,t in(('g6_c',0,'Non.'),('g6_c',1,'Dors.'),('g6_e',0,'Moi.')): np.random.seed(31);sf.write(B3+f'{k}_{i}.wav',T.synthesize(t,T.get_voice_style('M5'),lang='fr',total_steps=24,speed=.7)[0].squeeze(),T.sample_rate)   # la pierre : mot par mot
+    W=WhisperModel('small',compute_type='int8',cpu_threads=2);R=json.load(open(B3+'brut.json')) if os.path.exists(B3+'brut.json') else {}
     for k in cles():
         if 'reste' in sys.argv and os.path.exists(B3+k+'.wav'): continue
         r,t=T3[k];d=DIT.get(k,t);v=VI[r]*jeu(k,r)[0];best=(-1,)
@@ -71,27 +73,30 @@ def pers(k,r,x):
     elif r=='homme': y=P(shift(x,.4),.4+dt);ro=('plate',.10)
     elif r=='garde': y=P(shift(x,-.6),-.2);y=eq(y,800,2);ro=('cell',.09)
     elif r=='fin':   # la pierre parle : grand corps, octave du dessous, grain de roche dans l'enveloppe
-        y=shift(shift(x,-3.),-4.6,False);s=shift(x,-15.);m=min(len(y),len(s));y=y[:m]+.32*lp(s[:m],500);y=y-.45*bp(y,180,480,1);en=np.sqrt(np.maximum(lp(y**2,14),0));en/=en.max()
-        g=grains(m/SR+.01,260*np.clip(en[np.minimum(np.arange(n_(m/SR+.01)),m-1)],0,1)+.01,(160,1500),(.003,.02))[:m];g/=np.abs(g).max()+1e-9
-        y=y/np.abs(y).max();y=y+.12*g*en+.22*np.sin(2*np.pi*41*np.arange(m)/SR)*en;y=sat(y,1.2);y=y+1.1*hp(y,1500);ro=('cath',.15)
+        y=shift(shift(x,-1.5),-3.,False);s=shift(x,-16.5);m=min(len(y),len(s));y=y[:m]+.35*lp(s[:m],420);en=np.sqrt(np.maximum(lp(y**2,14),0));en/=en.max()
+        g=grains(m/SR+.01,220*np.clip(en[np.minimum(np.arange(n_(m/SR+.01)),m-1)],0,1)+.01,(160,1500),(.003,.02))[:m];g/=np.abs(g).max()+1e-9
+        y=y/np.abs(y).max()+.09*g*en+.18*np.sin(2*np.pi*41*np.arange(m)/SR)*en;y=sat(y,1.2);y=y+.8*hp(y,1200);return reverb(pad(y,.1),'cath',.13)
     if e>0: y=crie(y,e)
     elif e<0: y=souffle(lp(y,9000),-.42*e)
     y=np.asarray(y);y=pad(y,.1)
     if e>=.8: ro=(ro[0],ro[1]*1.5)
     if e<=-.5: ro=(ro[0],ro[1]*.7)
     return reverb(y,*ro)
-LE={'g6_e':.68,'g6_f':.76,'g6_g':.80,'g1_e':.84,'g6_a':.88,'g6_b':.82}
+def mots(k,i):
+    x,_=sf.read(B3+f'{k}_{i}.wav');return fadeout(trim(x,.004),.03)
+LE={'g6_f':.76,'g6_g':.80,'g1_e':.84,'g6_a':.88,'g6_b':.82}
 def mix():
     import pyloudnorm as pl;P=OUT+'voix3.json';J=json.load(open(P)) if os.path.exists(P) else {}
     for k in cles():
         r,t=T3[k];e=jeu(k,r)[2];dsp.seed(zlib.crc32(k.encode())%10**6);x,sr=sf.read(B3+k+'.wav');assert sr==SR
         x=np.r_[np.zeros(n_(.012)),fadein(trim(x,.003),.002)];q=np.nonzero(np.abs(x)>.006*np.abs(x).max())[0];x=fadeout(x[:q[-1]+n_(.05)],.03)
         if k=='g6_c':   # deux mots, un silence entre les deux
-            m=np.convolve(np.abs(x),np.ones(882)/882,'same');a,b=int(len(x)*.25),int(len(x)*.8);c=a+int(m[a:b].argmin());x=np.r_[lent(fadeout(x[:c],.02),SR,.70),np.zeros(n_(.95)),lent(fadein(x[c:],.005),SR,.66)]
+            x=np.r_[lent(mots(k,0),SR,.72),np.zeros(n_(.75)),lent(mots(k,1),SR,.70)]
+        elif k=='g6_e': x=lent(mots(k,0),SR,.70)
         elif k in LE: x=lent(x,SR,LE[k])
         y=cut_tail(hp(pers(k,r,x),45 if r!='fin' else 34),-40 if r!='fin' else -52);y=comp(y/np.abs(y).max(),.3,2.5);y=fadeout(y,.35 if y.shape[1]>SR*1.6 else .12);z=y if y.shape[1]>n_(.5) else np.pad(y,((0,0),(0,n_(.5))))
-        l=-16+(1. if e>=.8 else -1.5*(e<=-.5)) +(1. if r=='fin' else 0);y=limit(y*10**((l-pl.Meter(SR).integrated_loudness(z.T))/20),.86);sf.write(OUT+'voix_'+k+'.wav',y.T,SR,subtype='PCM_16')
-        J[k]={'fichier':f'voix_{k}.wav','duree':round(y.shape[1]/SR,3),'parole':round(len(x)/SR,3),'role':r,'texte':t}
+        l=-16+(1. if e>=.8 else -1.5*(e<=-.5)) +(1. if r=='fin' else 0);y=limit(y*10**((l-pl.Meter(SR).integrated_loudness(z.T))/20),.86);y=y.mean(0)*1.06;y=y*min(1,.88/np.abs(y).max());sf.write(OUT+'voix_'+k+'.wav',y,SR,subtype='PCM_16')
+        J[k]={'fichier':f'voix_{k}.wav','duree':round(len(y)/SR,3),'parole':round(len(x)/SR,3),'role':r,'texte':t}
     json.dump(J,open(P,'w'),ensure_ascii=False,indent=1);print('mix',len(J))
 def verif():
     from faster_whisper import WhisperModel;from choix_voix import f0

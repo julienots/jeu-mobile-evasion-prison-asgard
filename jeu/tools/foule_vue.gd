@@ -34,8 +34,14 @@ func _ready() -> void:
 		bati(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = 15.5; cam.look_at_from_position(Vector3(0, 8, 14), Vector3(0, 0, -4.6))
 		for z in 6: await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_jpg(ar[0] + ".jpg", .9)
+	elif ar[1] == "froid":
+		# clip « froid » de dos : à 3 m (rangée du haut du cadre = de dos, bas = trois quarts dos), caméra à hauteur d'yeux
+		for j in 4: pose(str(j + 1), "froid", Transform3D(Basis(Vector3.UP, .15 - .1 * j), Vector3((j - 1.5) * .95, 0, 0)), .3 + .1 * j, Color.WHITE, .0001)
+		bati(); cam.fov = 48; cam.look_at_from_position(Vector3(0, 1.95, 3.0), Vector3(0, 1.0, 0))
+		for z in 6: await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_jpg(ar[0] + ".jpg", .9)
 	elif ar[1] == "pres":
-		var i := 0; for c in ar[2].split(","): var N := ar[3]; pose(N, c, Transform3D(Basis(Vector3.UP, PI + .5), Vector3((i - (ar[2].split(",").size() - 1) * .5) * 1.5, 0, 0)), float(ar[4]), Color.WHITE, .0001); i += 1
+		var ry := float(ar[5]) if ar.size() > 5 else .5; var i := 0; for c in ar[2].split(","): var N := ar[3]; pose(N, c, Transform3D(Basis(Vector3.UP, PI + ry), Vector3((i - (ar[2].split(",").size() - 1) * .5) * 1.5, 0, 0)), float(ar[4]), Color.WHITE, .0001); i += 1
 		bati(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = 1.5 * i / 1.6 * 1.05; cam.position = Vector3(0, .95, 9); 
 		for z in 6: await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_jpg(ar[0] + ".jpg", .9)

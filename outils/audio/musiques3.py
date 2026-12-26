@@ -190,4 +190,4 @@ if __name__=='__main__':
     for n in (sys.argv[1].split(',') if len(sys.argv)>1 else LU):
         dsp.seed(zlib.crc32(n.encode())%10**6);x=globals()[n]();b=n not in('etoile','hiver')
         if not b: x=fadeout(cut_tail(x,-55),2.5)
-        x=ogg('mus_'+n,x,LU[n],4 if n not in('etoile','dernier_pas','hiver') else 5,loop=b);print(n,round(x.shape[1]/SR,1),flush=True)
+        x=ogg('mus_'+n,x,LU[n],4,loop=b);print(n,round(x.shape[1]/SR,1),flush=True)

@@ -386,8 +386,8 @@
  },
  "g6_c": {
   "fichier": "voix_g6_c.wav",
-  "duree": 5.6,
-  "parole": 2.468,
+  "duree": 6.46,
+  "parole": 4.744,
   "role": "fin",
   "texte": "Non. Dors."
  },
@@ -400,8 +400,8 @@
  },
  "g6_e": {
   "fichier": "voix_g6_e.wav",
-  "duree": 4.22,
-  "parole": 0.598,
+  "duree": 4.78,
+  "parole": 2.034,
   "role": "fin",
   "texte": "Moi."
  },
@@ -491,15 +491,15 @@
  },
  "a6_a": {
   "fichier": "voix_a6_a.wav",
-  "duree": 8.6,
-  "parole": 8.233,
+  "duree": 8.22,
+  "parole": 7.967,
   "role": "garde",
   "texte": "J'étais de garde le jour où tu es sorti. J'ai couru. Les autres sont restés. Rallume leurs lampes."
  },
  "a6_b": {
   "fichier": "voix_a6_b.wav",
-  "duree": 8.3,
-  "parole": 8.016,
+  "duree": 7.96,
+  "parole": 7.863,
   "role": "garde",
   "texte": "Quatre lampes. Ils m'auraient traité de lâche. Ils auraient eu raison, et ils m'auraient gardé une place."
  },
@@ -554,8 +554,8 @@
  },
  "u_chute": {
   "fichier": "voix_u_chute.wav",
-  "duree": 1.58,
-  "parole": 1.547,
+  "duree": 1.74,
+  "parole": 1.698,
   "role": "femme",
   "texte": "Là-haut ! Il glisse !"
  },

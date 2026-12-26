@@ -33,4 +33,4 @@ def port():
     return wrap(o,D),-27
 if __name__=='__main__':
     for n in (sys.argv[1].split(',') if len(sys.argv)>1 else ('ville_froide','ville_vive','dehors','port')):
-        dsp.seed(zlib.crc32(n.encode())%10**6);x,l=globals()[n]();x=ogg('amb_'+n,x,l,5,loop=True);print(n,x.shape[1]/SR,flush=True)
+        dsp.seed(zlib.crc32(n.encode())%10**6);x,l=globals()[n]();x=ogg('amb_'+n,x,l,4,loop=True);print(n,x.shape[1]/SR,flush=True)

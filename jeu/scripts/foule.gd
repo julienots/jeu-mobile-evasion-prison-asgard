@@ -84,6 +84,7 @@ func _reagit(g: Dictionary, R: float, vers: Vector3) -> void:
 	else: g.etat = "regarde"; g.t = 3.6; joue(g, "salue"); _dit(g, ["p_ami_2"] if g.m == 2 else ["p_ami_1"], .22)
 func _crie(g: Dictionary) -> void: _dit(g, ["p_peur_1", "p_peur_2"], .12)
 func _dit(g: Dictionary, L: Array, pr: float) -> void:
+	if niveau.get("_etat") != "libre" or niveau.film.en_cours: return
 	if _cri > 0 or randf() > pr or G._voix.playing or G.ui.mode != "jeu": return
 	_cri = 22.0; var k: String = L.pick_random(); G.son("voix_" + k, g.p + Vector3(0, 1.6, 0), 4, 1.0, 0); if niveau.has_method("texte") and G.sv.temps > 0: G.sous_titre.emit(niveau.texte(k), 2.6)
 func _arc(g: Dictionary, vit: float, dt: float) -> void:

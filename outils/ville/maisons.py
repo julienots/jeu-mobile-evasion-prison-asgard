@@ -35,7 +35,7 @@ def m1(k):
 def m2(k):
     # tour ronde ventrue et nef basse accolée
     o=(-2.6,1.6);pr=lambda z0,z1,n:[(3.55*(1+.05*math.sin(ss(-1.5,11,z)*pi)*1.6-.10*ss(3,11,z)),z) for z in np.linspace(z0,z1,n)]
-    k.tour(pr(-1.5,1.4,2),k.n(20,12,9),BAS,o=o,t=1.);k.tour([(r*.985,z) for r,z in pr(1.3,10.2,k.n(5,3,2))],k.n(20,12,9),MAR,o=o,t=.93)
+    k.tour(pr(-1.5,1.4,2),k.n(20,12,9),MOE,o=o,t=1.);k.tour([(r*.985,z) for r,z in pr(1.3,10.2,k.n(5,3,2))],k.n(20,12,9),END,o=o,t=.93)
     if k.q>0:
         for z in(1.35,5.7,9.9):r=pr(z,z,1)[0][0];k.tour([(r-.05,z-.2),(r+.16,z-.12),(r+.16,z+.12),(r-.05,z+.2)],20,BOI if z<9 else OR,o=o)
     fleche(k,o,3.45,9.9,9.2,evase=1.42)
@@ -76,7 +76,7 @@ def m4(k):
 @mod('v_maison_5',seed=7)
 def m5(k):
     # toits étagés en jupes, comme une pomme de pin
-    n=k.n(20,10,8);E=(1.,1.18);k.tour([(5.0,-1.5),(4.75,1.0)],n,BAS,ell=E);k.tour([(4.6,.9),(4.45,3.9)],n,MAR,ell=E,t=.92)
+    n=k.n(20,10,8);E=(1.,1.18);k.tour([(5.0,-1.5),(4.75,1.0)],n,MOE,ell=E);k.tour([(4.6,.9),(4.45,3.9)],n,END,ell=E,t=.92)
     lv=[(5.9,3.3,5.9,3.3),(4.5,6.6,8.7,2.45),(3.3,9.3,11.2,1.65)]
     for i,(r,z0,z1,ri) in enumerate(lv):
         N=k.n(4,2,1);pr=[(lerp(r,ri,w)-.55*math.sin(w*pi)*(r-ri)*.5,lerp(z0,z1,w**.9)) for w in [j/N for j in range(N+1)]]
@@ -89,7 +89,7 @@ def m5(k):
                 m=(9,7)[i] if k.q>0 else 5
                 for j in range(m):a=pi/2+TAU*j/m;R=ri+.02;k.fen((math.cos(a)*R,math.sin(a)*R*1.18,(z1+z2)/2+.02),(math.cos(a)*1.18,math.sin(a),0),(.36,.34)[i])
         if k.q>0:
-            k.tour([(r-.03,z0-.02),(r+.08,z0+.05),(r-.05,z0+.16)],n,OR if i==2 else BOI,ell=E)
+            neige_jupe(k,(0,0),r,z0+.10,E,n=n,monte=.9,pente=.75);k.tour([(r-.03,z0-.02),(r+.08,z0+.05),(r-.05,z0+.16)],n,OR if i==2 else BOI,ell=E)
     fleche(k,(0,0),1.62,11.1,4.6,evase=1.25,n=k.n(12,6,6),ell=E)
     k.porte((0,5.42,0),(0,1,0),.85,2.7,OR)
     for a in(.5,1.05,2.1,2.65,3.5,4.2,5.1,5.8):r=4.5;k.fen((math.cos(a)*r,math.sin(a)*r*1.18,2.3),(math.cos(a)*1.18,math.sin(a),0),.5)
@@ -109,7 +109,7 @@ def m6(k):
 def fuseau(k,o,H,R,c=MAR,ell=(1,1),ventre=.18,pied=1.22,cou=.72,n=None,t=.93,base=3.0,prof=None,cotes=4,torse=.9):
     """tour fuselée : renvoie rayon(z)"""
     ra=prof or (lambda z:R*(lerp(pied,1,ss(-2,H*.16,z))+ventre*math.sin(pw(max(0,min(1,z/H)),.8)*pi)-(1-cou)*ss(H*.5,H,z)));n=n or k.n(20,9,8)
-    k.tour([(ra(z)*1.05,z) for z in np.linspace(-1.5,base,k.n(3,2,2))],n,BAS,o=o,ell=ell);k.tour([(ra(z),z) for z in np.linspace(base-.1,H,k.n(9,4,3))],n,c,o=o,ell=ell,t=t)
+    k.tour([(ra(z)*1.05,z) for z in np.linspace(-1.5,base,k.n(3,2,2))],n,MOE,o=o,ell=ell);k.tour([(ra(z),z) for z in np.linspace(base-.1,H,k.n(9,4,3))],n,{MAR:PIT,BAS:MOE}.get(c,c),o=o,ell=ell,t=t)
     if k.q>0:
         for i in range(cotes):
             a0=pi/4+.18+TAU*i/cotes;k.tube([(o[0]+math.cos(a0+torse*w)*(ra(H*w)+.05)*ell[0],o[1]+math.sin(a0+torse*w)*(ra(H*w)+.05)*ell[1],H*w-1*(w==0)) for w in np.linspace(0,1,9)],[lerp(.34,.17,w) for w in np.linspace(0,1,9)],BOI if c==BOI else BAS,4,t=1.1,cap=False,up=(-math.sin(a0),math.cos(a0),0))
@@ -145,7 +145,7 @@ def h2(k):
     H=29;P=plan(2.0,.62);nu=k.n(22,12,10);nv=k.n(12,6,3)
     def sec(u,z,g=1.):
         a=u*TAU;v=math.sin(a);d=1 if math.cos(a)>=0 else -1;w=z/H;e=(1.18-.34*ss(-.05,1,w)+.10*math.sin(max(0,w)*pi))*g;x=P(v)*d*3.5*e;y=v*4.9*e;q=.85*ss(0,1,w);c,s_=math.cos(q),math.sin(q);return Vec((x*c-y*s_,x*s_+y*c,z))
-    k.nappe(lambda u,v:sec(u,lerp(2.8,H,v)),nu,nv,MAR,tour=True,t=.9);k.nappe(lambda u,v:sec(u,lerp(-1.5,3.0,v),1.05),nu,k.n(2,1),BAS,tour=True)
+    k.nappe(lambda u,v:sec(u,lerp(2.8,H,v)),nu,nv,PIT,tour=True,t=.9);k.nappe(lambda u,v:sec(u,lerp(-1.5,3.0,v),1.05),nu,k.n(2,1),MOE,tour=True)
     if k.q>0:
         for z in(3,11.5,20,28.4):k.nappe(lambda u,v:sec(u,z+(-.3,-.2,.2,.3)[int(round(v*3))],(.99,1.055,1.055,.99)[int(round(v*3))]),nu,3,OR if z>5 else BOI,tour=True)
         for d in(0,.5):k.tube([sec(.25+d,z,1.0)+Vec((0,0,0)) for z in np.linspace(-1,H,14)],[.26]*14,BOI,5,up=(1,0,0))
@@ -179,6 +179,7 @@ def halle(k):
     # bas-côté : jupe d'ardoise tout autour
     J=lambda u,v:Vec((P(math.sin(u*TAU))*(1 if math.cos(u*TAU)>=0 else -1)*lerp(7.4,4.4,v),math.sin(u*TAU)*lerp(16.6,13.6,v),lerp(3.6,6.2,v)-.35*math.sin(v*pi)))
     k.nappe(J,nu,k.n(3,1,1),ARD,tour=True,uv0=(0,0),ref=lambda p:(p.x*.5,p.y*.9,p.z-3));k.nappe(lambda u,v:J(u,0)*(1-v)+Vec((J(u,0).x*.82,J(u,0).y*.92,3.9))*v,nu,1,BOI,tour=True,t=.8,ref=(0,0,99)) if k.q>=0 else None
+    if k.q>0:neige_jupe(k,(0,0),1.,0.) if False else None
     toit(k,5.6,15.9,7.7,14.4,plan(4,.55),2.4,lattes=8,volute=1.7,nv=k.n(20,8,6),rq=.24);nervures(k,pt,6,(-.82,-.6,-.36,-.12,.12,.36,.6,.82),0,3.75,BOI,.24,.4)
     for v in(-.70,-.48,-.24,0,.24,.48,.70):
         for d in(-1,1):p,n=pt(v,d,2.4);k.fen(p,n,.62);p,n=b(v*1.02,d,7.0);k.fen(p,n,.5)
@@ -212,7 +213,7 @@ def atelier(k):
     # la cheminée : un cou de cygne de basalte
     n=k.n(10,5,3);L=[];R=[]
     for i in range(n+1):w=i/n;L.append((4.2+1.5*math.sin(w*pi)*1.0,-3.6-1.4*w*w,lerp(-1.5,19.5,w)));R.append(lerp(2.1,.85,w**.7)+.25*ss(.86,1,w))
-    k.tube(L,R,BAS,k.n(14,8,7),t=1.05,up=(0,1,0))
+    k.tube(L,R,MOE,k.n(14,8,7),t=1.05,up=(0,1,0))
     if k.q>0:
         for i in(3,6,9):p=Vec(L[i]);k.tube([p+Vec((math.cos(a)*(R[i]+.06),math.sin(a)*(R[i]+.06),0)) for a in np.linspace(0,TAU,14,endpoint=False)],.14,OR,4,closed=True)
         # soufflet et enclume devant
@@ -222,7 +223,7 @@ def atelier(k):
 @mod('v_cheminee',seed=17)
 def chem(k):
     n=k.n(24,10,5);H=45;c=lambda w:Vec((3.2*math.sin(w*pi*1.15)*w,.0,0));L=[c(i/n)+Vec((0,0,lerp(-1.5,H,i/n))) for i in range(n+1)];ra=lambda w:3.9*(1-w)**2.2+1.75-.45*math.sin(w*pi)+.55*ss(.93,1.,w)
-    k.tube(L,[ra(i/n) for i in range(n+1)],BAS,k.n(18,9,9),t=1.08,up=(0,1,0))
+    k.tube(L,[ra(i/n) for i in range(n+1)],MOE,k.n(18,9,9),t=1.08,up=(0,1,0))
     if k.q>=0:
         if k.q>0:
             for w in(.12,.32,.52,.72,.92):p=c(w)+Vec((0,0,lerp(-1.5,H,w)));r=ra(w);k.tube([p+Vec((math.cos(a)*(r+.05),math.sin(a)*(r+.05),0)) for a in np.linspace(0,TAU,16,endpoint=False)],.2,OR if w>.5 else BOI,4,closed=True)

@@ -37,7 +37,7 @@ void fragment(){
 	float tas = clamp(p.r*1.1*smoothstep(0.24,0.66,br(u+3.0,0.13)*0.6+g*0.5),0.0,1.0);
 	vec4 pie = texture(nei, ur.yx*0.87+0.2); // piétinée : la même croûte, plus serrée
 	vec3 neige = mix(vec3(0.45,0.52,0.61), vec3(0.72,0.74,0.76), clamp(hn*1.15-0.08+(g-0.5)*0.35,0.0,1.0)); neige *= mix(1.0, 0.80+0.36*na.b, pres); neige = mix(neige, vec3(0.40,0.40,0.415)*mix(0.72,1.22,na.b)*mix(1.0,0.55+1.1*pie.b,pres)*mix(vec3(1.0),0.55+1.6*texture(sol_d,ur*0.37).ggg,0.6*pres), tas*0.72);
-	vec3 ns = vec3((na.rg*2.0-1.0)*pres*mix(2.3,1.3,tas) + (pie.rg*2.0-1.0)*pres*tas*2.4 + (mat2(vec2(0.799,-0.602),vec2(0.602,0.799))*(nb_.rg*2.0-1.0))*2.2, 1.0);
+	vec3 ns = vec3((na.rg*2.0-1.0)*pres*mix(2.3,1.3,tas) + (pie.rg*2.0-1.0)*pres*tas*2.4 + (mat2(vec2(0.799,-0.602),vec2(0.602,0.799))*(nb_.rg*2.0-1.0))*1.25, 1.0);
 	// bord de la neige : une épaisseur, donc une petite pente sombre et mouillée au pied
 	float bord = smoothstep(0.02,0.35,sn)*(1.0-smoothstep(0.55,0.98,sn))*pres; c *= 1.0-0.35*smoothstep(0.02,0.20,q)*(1.0-sn);
 	c = mix(c, neige*(1.0-bord*0.28), sn); ro = mix(ro, mix(0.86,0.62,tas), sn); nm = mix(nm, ns, sn*0.92);

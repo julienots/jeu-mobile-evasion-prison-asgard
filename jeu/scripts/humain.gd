@@ -36,9 +36,29 @@ func _vraie() -> void:
 	m_voile = ShaderMaterial.new(); m_voile.shader = load("res://shaders/voile.gdshader"); _mats.append(m_voile); for k in [["bruit", "tex/bruit"], ["alb", "chars/voile_d"], ["nrm", "chars/voile_c"], ["fin_b", "chars/fin_b"]]: m_voile.set_shader_parameter(k[0], load("res://assets/%s.png" % k[1]))
 	voile.material_override = m_voile
 	voile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if int(G.rg.qualite) < 2: for m: MeshInstance3D in [mi, vrai, voile]: _ombre(m)
 	etoffe = Etoffe.new(sk, m_voile); sk.skeleton_updated.connect(_tissu)
 	anneau = _anneau(); var b := attache("spine_03"); b.add_child(anneau); anneau.position = Vector3(0, .10, -.34)
 	set_pierre(0.0); set_armure(0.0)
+static var _legers := {}
+static func _leger(m: Mesh) -> Mesh:
+	# le moteur garde le détail complet quand la caméra touche le corps : on prend nous-mêmes un niveau allégé (4000 triangles au plus)
+	if _legers.has(m): return _legers[m]
+	var r := ArrayMesh.new()
+	for i in m.get_surface_count():
+		var A := m.surface_get_arrays(i); var d := RenderingServer.mesh_get_surface(m.get_rid(), i); var gros: bool = d.vertex_count >= 65536
+		for l in d.get("lods", []):
+			var b: PackedByteArray = l.index_data; var n := b.size() / (4 if gros else 2); var ix := PackedInt32Array(); ix.resize(n)
+			for k in n: ix[k] = b.decode_u32(k * 4) if gros else b.decode_u16(k * 2)
+			A[Mesh.ARRAY_INDEX] = ix
+			if n <= 12000: break
+		r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A, [], {}, m.surface_get_format(i) & (Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)))
+	r.custom_aabb = m.get_aabb(); _legers[m] = r; return r
+func _ombre(m: MeshInstance3D) -> void:
+	# l'ombre portée se dessine avec une version allégée du même corps : même matière, même squelette
+	var o := MeshInstance3D.new(); o.mesh = _leger(m.mesh); o.material_override = m.material_override; o.extra_cull_margin = 2.0; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in m.mesh.get_surface_count(): o.set_surface_override_material(i, m.get_surface_override_material(i))
+	m.add_child(o); o.skin = m.skin; o.skeleton = o.get_path_to(m.get_node(m.skeleton)) if m.is_inside_tree() else NodePath("../..")
 func _anneau() -> Node3D:
 	# anneau brisé qui flotte derrière les épaules : treize éclats de basalte serti d'or, un manque
 	var r := Node3D.new(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var g := RandomNumberGenerator.new(); g.seed = 5; var S := [Vector2(-.030, .000), Vector2(-.021, .011), Vector2(-.006, .012), Vector2(.008, .012), Vector2(.040, .000), Vector2(.008, -.012), Vector2(-.006, -.012), Vector2(-.021, -.011)]; var nv := 0

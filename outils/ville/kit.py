@@ -6,7 +6,8 @@ from mathutils import Vector as Vec,Matrix
 from lib import bake_ao,ico,tris,OUT,reset
 from mathutils import noise
 TAU=math.tau;pi=math.pi
-BAS,MAR,ARD,BOI,OR,PAV,FEN,GLA=range(8)
+BAS,MAR,ARD,BOI,OR,PAV,FEN,GLA,MOE,END,PIT,NEI,GLN=range(13)     # 11 neige en volume, 12 glaçon qui fond : sans couche de texture
+MUR={BAS:MOE,MAR:END}
 def lerp(a,b,t):return a+(b-a)*t
 def ss(a,b,x):t=max(0,min(1,(x-a)/(b-a)));return t*t*(3-2*t)
 def pw(x,e):return max(0.,x)**e
@@ -101,20 +102,37 @@ class K:
         F=forme or (lambda i:(math.cos(TAU*i/n),math.sin(TAU*i/n)));q=[F(i) for i in range(n)];I=[s.v(p+x*a*rx+y*b*ry) for a,b in q];uv=[(.5+a*uvr,.5+b*uvr*(ry/rx if forme else 1)) for a,b in q]
         s.f(I,uv,c,rnd,t)
     def cadre(s,p,nn,up,rx,ry,e,ep,c,n=12,t=1.,forme=None,fond=.12):
-        """encadrement en relief autour d'une ouverture"""
-        nn=Vec(nn).normalized();x=Vec(up).cross(nn).normalized();y=nn.cross(x);p=Vec(p);F=forme or (lambda i:(math.cos(TAU*i/n),math.sin(TAU*i/n)));q=[F(i%n) for i in range(n+1)];rnd=s.r.random();L=[0]
+        """encadrement en relief autour d'une ouverture : embrasure, face, chant ; en pierre, chaque claveau a sa saillie et sa teinte"""
+        nn=Vec(nn).normalized();x=Vec(up).cross(nn).normalized();y=nn.cross(x);p=Vec(p);F=forme or (lambda i:(math.cos(TAU*i/n),math.sin(TAU*i/n)));q=[F(i%n) for i in range(n+1)];rnd=s.r.random();L=[0];pierre=c in(MAR,BAS,PIT,MOE)
         for i in range(n):L.append(L[-1]+math.dist((q[i][0]*rx,q[i][1]*ry),(q[i+1][0]*rx,q[i+1][1]*ry)))
-        def ring(k,h):return [s.v(p+x*a*(rx+k)+y*b*(ry+k)+nn*h) for a,b in q[:-1]]
-        R=[ring(-.02,-.02),ring(e*.15,ep),ring(e*.85,ep*.8),ring(e,-fond)]
-        for j in range(3):
-            for i in range(n):
-                k=(i+1)%n;s.f((R[j][i],R[j+1][i],R[j+1][k],R[j][k]),[(j*e/4,L[i]/2),((j+1)*e/4,L[i]/2),((j+1)*e/4,L[i+1]/2),(j*e/4,L[i+1]/2)],c,rnd,t)
+        J=[(s.r.uniform(-.045,.06),s.r.uniform(-.035,.035)) if pierre else (0,0) for _ in range(n)]
+        def ring(k,h,j=0):return [s.v(p+x*a*(rx+k+J[i][0]*j)+y*b*(ry+k+J[i][0]*j)+nn*(h+J[i][1]*(j>0))) for i,(a,b) in enumerate(q[:-1])]
+        R=[ring(-.03,.02),ring(e*.10,ep*.92),ring(e*.86,ep*.80,.6),ring(e,-fond,1)]
+        for i in range(n):
+            tt=t*(s.r.uniform(.80,1.06) if pierre else 1.);k=(i+1)%n;o=s.r.random() if pierre else 0
+            for j in range(3):s.f((R[j][i],R[j+1][i],R[j+1][k],R[j][k]),[(o+j*e/4,L[i]/2),(o+(j+1)*e/4,L[i]/2),(o+(j+1)*e/4,L[i+1]/2),(o+j*e/4,L[i+1]/2)],c,rnd,tt*(.72 if j==0 else 1))
+    def appui(s,p,nn,w,av=.30,c=MAR):
+        """appui de fenêtre : dalle courbe, neige tassée, un ou deux glaçons"""
+        nn=Vec(nn).normalized();x=Vec((0,0,1)).cross(nn).normalized();p=Vec(p);Z=Vec((0,0,1));r=s.r;t=r.uniform(.8,1.05)
+        P=[(-1,-.05),(-.93,av*.8),(0,av*1.12),(.93,av*.8),(1,-.05)];h=.20;A=[s.v(p+x*a*w+nn*b) for a,b in P];B=[s.v(p+x*a*w*.94+nn*b*.8-Z*h) for a,b in P];rd=r.random()
+        for i in range(4):s.f((B[i],B[i+1],A[i+1],A[i]),[(P[i][0]*w/2,0),(P[i+1][0]*w/2,0),(P[i+1][0]*w/2,h/2),(P[i][0]*w/2,h/2)],c,rd,t)
+        s.f(A[::-1] if False else A,[(a*w/2,b/2) for a,b in P],c,rd,t);s.f(B[::-1],[(a*w/2,b/2) for a,b in P[::-1]],c,rd,t*.7)
+        hn=r.uniform(.05,.12);e=r.uniform(-.25,.25);C=[s.v(p+x*a*w*.97+nn*(b*.96+.02)+Z*.0) for a,b in P];T=[s.v(p+x*(a*.62+e*.3)*w+nn*(b*.55+.03)+Z*hn*(1 if 0<i<4 else .6)) for i,(a,b) in enumerate(P)]
+        for i in range(4):s.f((C[i],C[i+1],T[i+1],T[i]),[(0,0)]*4,NEI,rd)
+        s.f(T,[(0,0)]*5,NEI,rd)
+        for _ in range(r.choice((0,1,1,2))):s.glacon(p+x*r.uniform(-.8,.8)*w+nn*av*.72-Z*(h*.8),r.uniform(.14,.42))
+    def glacon(s,p,h,r_=None,n=3):
+        """stalactite de glace ; UV.x = rayon local, pour fondre"""
+        p=Vec(p);R=r_ or .018+.05*h;a0=s.r.uniform(0,6);b=[s.v(p+Vec((math.cos(a0+TAU*i/n)*R,math.sin(a0+TAU*i/n)*R,.05))) for i in range(n)];o=s.v(p+Vec((s.r.uniform(-.03,.03)*h,s.r.uniform(-.03,.03)*h,-h)));rd=s.r.random()
+        for i in range(n):s.f((b[i],o,b[(i+1)%n]),[(R,1),(0,0),(R,1)],GLN,rd)
     def fen(s,p,nn,r=.7,c=OR,up=(0,0,1),ry=None,t=1.):
-        """fenêtre ronde : anneau + vitrail"""
+        """fenêtre ronde : vitrail au fond d'une embrasure, anneau, appui enneigé"""
         if s.q<0:return
-        nn=Vec(nn).normalized();n=s.n(12,8);p=Vec(p);ry=ry or r;rnd=s.r.random()
-        s.disque(p+nn*(.05 if s.q else .06),nn,up,r,ry,FEN,n,rnd=rnd)
-        if s.q:s.cadre(p,nn,up,r,ry,.20*min(1.3,max(.7,r)),.16,c,n,t)
+        nn=Vec(nn).normalized();n=s.n(13,8);p=Vec(p);ry=ry or r;rnd=s.r.random()
+        s.disque(p+nn*(.035 if s.q else .06),nn,up,r,ry,FEN,n,rnd=rnd)
+        if s.q:
+            s.cadre(p,nn,up,r,ry,.22*min(1.3,max(.7,r)),.25,c,n,t)
+            if abs(nn.z)<.35 and .4<r<.9 and p.z<13 and s.D is None:s.appui(p-Vec((0,0,ry+.09)),nn,r*.86,.33)
     @staticmethod
     def ogive(n=9):
         """arc brisé : base plate, deux arcs qui se rejoignent en pointe"""
@@ -127,15 +145,35 @@ class K:
         """p = milieu bas ; w demi-largeur ; h hauteur"""
         if s.q<0:return
         O=K.ogive(9 if s.q else 5);n=len(O);g=lambda i:O[i%n];P=Vec(p)+Vec(up)*h/2
-        s.disque(P+Vec(nn).normalized()*.05,nn,up,w,h/2,cv,n,forme=g)
-        if s.q:s.cadre(P,nn,up,w,h/2,e,.2,c,n,t,forme=g,fond=fond)
+        s.disque(P+Vec(nn).normalized()*(.035 if s.q else .05),nn,up,w,h/2,cv,n,forme=g)
+        if s.q:
+            s.cadre(P,nn,up,w,h/2,e,.27,c,n,t,forme=g,fond=fond)
+            if cv==FEN and w<1. and p[2]<13:s.appui(Vec(p)-Vec((0,0,.12)),nn,w+.18,.34)
     def porte(s,p,nn,w=.75,h=2.6,c=MAR,t=1.):
         if s.q<0:return
         nn=Vec(nn).normalized();p=Vec(p);x=Vec((0,0,1)).cross(nn).normalized();O=K.ogive(9 if s.q else 5);n=len(O);g=lambda i:O[i%n]
         I=[s.v(p+x*a*w+Vec((0,0,h/2+b*h/2))+nn*.05) for a,b in O];s.f(I,[(a*w/2+.5,b*h/4) for a,b in O],BOI,s.r.random(),.8)
         if s.q:
-            s.cadre(p+Vec((0,0,h/2)),nn,(0,0,1),w,h/2,.34,.30,c,n,t,forme=g)
-            q=p+nn*.12+x*w*.45+Vec((0,0,h*.42));s.tube([q+x*.13*math.cos(a)+Vec((0,0,.13*math.sin(a))) for a in np.linspace(-1.0,4.2,8)],.025,OR,3,up=nn)
+            r=s.r;Z=Vec((0,0,1));c=MAR if c==OR else c
+            # claveaux et pierres de jambage : chacun son bloc, sa saillie, sa teinte
+            pr=[(-1.,-.03,0.),(-1.,.22,0.),(-1.,.44,0.)];OG=K.ogive(13);arc=[(1.,-.05+.0)]+OG[3:-1] if False else None
+            L=[(-w,z) for z in (0.,h*.17,h*.33,h*.475)];kk=5
+            for i in range(1,kk+1):a=i/kk*math.acos(.5);L.append((w*(1-2*math.cos(a)),h/2+h/2*(-.05+1.05*math.sin(a)/math.sin(math.acos(.5)))))
+            m=len(L);L=L+[(-a,z) for a,z in L[:-1][::-1]];N_=[]
+            for i in range(len(L)):
+                q0=L[max(i-1,0)];q1=L[min(i+1,len(L)-1)];tx,ty=q1[0]-q0[0],q1[1]-q0[1];l=math.hypot(tx,ty);N_.append((-ty/l,tx/l))
+            N_[m-1]=(0,1.)
+            for i in range(len(L)-1):
+                e=r.uniform(.30,.44)*(1.12 if i%2 else .95);sa=r.uniform(.20,.31);tt=t*r.uniform(.78,1.06);rd=r.random();g_=.012;A_,B_=L[i],L[i+1];na,nb=N_[i],N_[i+1];dx,dz=B_[0]-A_[0],B_[1]-A_[1];l=math.hypot(dx,dz);dx,dz=dx/l*g_,dz/l*g_
+                q=[(A_[0]+dx,A_[1]+dz),(B_[0]-dx,B_[1]-dz),(B_[0]+nb[0]*e-dx,B_[1]+nb[1]*e-dz),(A_[0]+na[0]*e+dx,A_[1]+na[1]*e+dz)];pp=lambda u,d:p+x*u[0]+Z*u[1]+nn*d;ce=(sum(u[0] for u in q)/4,sum(u[1] for u in q)/4)
+                D_=[s.v(pp(u,-.14)) for u in q];E_=[s.v(pp(u,sa-.035)) for u in q];F_=[s.v(pp((lerp(u[0],ce[0],.11),lerp(u[1],ce[1],.11)),sa)) for u in q];ou=r.random();uvq=[(ou+u[0]/2,u[1]/2) for u in q]
+                for j in range(4):
+                    k=(j+1)%4;s.f((D_[j],D_[k],E_[k],E_[j]),[(uvq[j][0],uvq[j][1]),(uvq[k][0],uvq[k][1]),(uvq[k][0]+.08,uvq[k][1]),(uvq[j][0]+.08,uvq[j][1])],c,rd,tt*(.7 if j==0 else .95));s.f((E_[j],E_[k],F_[k],F_[j]),[uvq[j],uvq[k],uvq[k],uvq[j]],c,rd,tt)
+                s.f(F_,uvq,c,rd,tt)
+            # pentures en fer noir, terminées en crochet, et heurtoir
+            for z in(.20,.44):
+                z=z*h;sg=1;pts=[p+x*sg*(w*.96)+Z*z,p+x*sg*w*.35+Z*(z+.01),p-x*sg*w*.35+Z*(z-.01),p-x*sg*w*.62+Z*(z+.07),p-x*sg*w*.52+Z*(z+.16)];s.tube([q+nn*.075 for q in pts],[.05,.045,.036,.028,.012],OR,3,up=nn,ell=.6,t=.34,cap=False)
+            q=p+nn*.12-x*w*.55+Z*h*.33;s.tube([q+x*.10*math.cos(a)+Z*.10*math.sin(a) for a in np.linspace(-1.0,4.2,7)],.022,OR,3,up=nn,t=.8,cap=False)
             s.nappe(lambda u,v:p+x*lerp(-1,1,u)*(w+.7)*(1-.12*(v>0)) +nn*((.02+1.15*math.sqrt(max(0,1-(2*u-1)**2*.75)))*(1 if v<.99 else (0)))+Vec((0,0,(-1.0,.14,.17)[int(round(v*2))])),8,2,PAV,ref=p-Vec((0,0,3)))
     def caillou(s,c,sz,lay=BAS,sub=1,seed=0,t=1.,cut=9,bruit=.14):
         V,F=ico(sub);r=random.Random(seed);pl=[(Vec((r.gauss(0,1),r.gauss(0,1),r.gauss(0,1))).normalized(),r.uniform(.62,1)) for _ in range(cut)];o=Vec((r.uniform(0,50),r.uniform(0,50),r.uniform(0,50)));P=[]
@@ -163,7 +201,34 @@ class K:
                 q=w[p.loop_start].uv;t=T.get((round(q[0]),round(q[1],4)))
                 if t:
                     for li in p.loop_indices:a=c[li].color;c[li].color=(a[0]*t[0],a[1]*t[1],a[2]*t[2],1)
+        if ao:coulures(o)
+        if ao and s.q==0:bords(o)
         return o
+def bords(o):
+    """version lointaine : alpha des ardoises = 1 - neige au bord des toits (le bourrelet n'est modelé que de près)"""
+    me=o.data;w=me.uv_layers['UV2'].data;c=me.color_attributes['Col'].data;E={};A=[p for p in me.polygons if round(w[p.loop_start].uv.x)==ARD]
+    for p in A:
+        for e in p.edge_keys:E.setdefault(e,[]).append(p)
+    B={v for e,l in E.items() if len(l)==1 for v in e if me.vertices[v].co.z<=l[0].center.z+.05}
+    for p in A:
+        for li,vi in zip(p.loop_indices,p.vertices):
+            if vi in B:q=c[li].color;c[li].color=(q[0],q[1],q[2],.0)
+def coulures(o,D=3.2):
+    """alpha = 1 - ruissellement : fort juste sous un appui, une bague, un balcon, une avancée"""
+    from mathutils.bvhtree import BVHTree
+    me=o.data;t=BVHTree.FromPolygons([v.co for v in me.vertices],[tuple(p.vertices) for p in me.polygons]);c=me.color_attributes['Col'].data;w=me.uv_layers['UV2'].data;C={};N=me.corner_normals
+    for p in me.polygons:
+        l=round(w[p.loop_start].uv.x)
+        if l not in(BAS,MAR,BOI,MOE,END,PIT) or abs(p.normal.z)>.55:continue
+        for li,vi in zip(p.loop_indices,p.vertices):
+            n=N[li].vector;k=(vi,round(n.x*2),round(n.y*2));a=C.get(k)
+            if a is None:
+                a=0.;n=Vec((n.x,n.y,0));n=n.normalized() if n.length>.1 else n
+                for d,f in((.07,1.),(.22,.8)):
+                    h=t.ray_cast(me.vertices[vi].co+n*d+Vec((0,0,.03)),Vec((0,0,1)),D)
+                    if h[0] is not None:a=max(a,f*(1-h[3]/D)**.8)
+                C[k]=a
+            q=c[li].color;c[li].color=(q[0],q[1],q[2],1-a)
 def sortie(nom,objs):
     for o in bpy.data.objects:o.select_set(o in objs)
     for o in objs:
@@ -181,6 +246,7 @@ def liss(L,m=2):
 def plan(p=2.,q=.5):return lambda v:pw(1-abs(v)**p,q)          # demi-largeur le long de l'axe ; q=.5 ovale, q=1 amande
 def murs(k,hx,hy,z0,z1,c,pl=plan(),fruit=.06,ventre=.03,nu=None,nv=None,t=1.,uv0=None,tf=None,monte=0.):
     """mur plein en ovale ou amande, à fruit"""
+    c=MUR.get(c,c)
     nu=nu or k.n(26,13,11);nv=nv or k.n(2,1,1)
     def g(u,w):
         a=u*TAU;v=math.sin(a);d=1 if math.cos(a)>=0 else -1;x=pl(v)*d;e=1+fruit*(1-w)**1.4+ventre*math.sin(w*pi);return (x*hx*e,v*hy*e,lerp(z0,z1+monte*abs(v)**2.6,w))
@@ -215,8 +281,46 @@ def toit(k,hx,hy,ze,zr,pl=plan(2.4,.8),sheer=1.6,c=ARD,bomb=1.75,volute=1.,quill
     if k.q and lattes:
         for i in range(lattes):
             v=lerp(-.74,.74,(i+.5)/lattes) if lattes>1 else 0;k.tube([S(x,v)+Vec((0,0,.03)) for x in np.linspace(-1.03,1.03,9)],[.12]*9,BOI,3,up=(0,1,0),t=.9)
+        neige_coque(k,S,hy,nv)
         for d in(-1,1):k.tube([S(d,v)+Vec((0,0,0)) for v in np.sin(np.linspace(-1.42,1.42,13))],.09,quille if quille!=OR else BOI,4,t=.95,up=(0,0,1))
     return S
+def neige_coque(k,S,hy,nv,T=.20,haut=True):
+    """neige d'un toit en coque : manteau épais sur le dos, bord bas inégal ; bourrelet qui déborde de l'avancée ; glaçons dessous"""
+    if k.q<1:return
+    o=Vec((k.r.uniform(0,40),k.r.uniform(0,40),0));b=lambda a,c_,e=1.:noise.noise(Vec((a*e,c_*e,3.1))+o);h=.004
+    def N(x,v):
+        v=max(-.965,min(.965,v));a=S(min(1,x+h),v)-S(max(-1,x-h),v);c_=S(x,min(.999,v+h))-S(x,max(-.999,v-h));n=a.cross(c_);n=n if n.z>0 else -n;return n.normalized() if n.length>1e-9 else Vec((0,0,1))
+    # la neige ne tient pas sur ce qui est presque droit
+    tient=lambda n,a,c_:ss(.16,.40,n.z+.26*b(a*.22,c_*.8+7.))
+    m=nv;cos_=lambda w:math.sin((w-.5)*pi)     # mêmes rangs que la toiture, sinon les cordes se croisent en dents de scie
+    if haut:
+        for d in(-1,1):
+            def g(u,w):
+                v=cos_(w);x1=.50+.20*b(v*hy*.55,d*5.)+.09*b(v*hy*1.7,d*9.);x=d*lerp(.02,max(.18,x1),(0,.45,.82,1.)[int(round(u*3))]);th=T*(1.1,1.0,.86,-.05)[int(round(u*3))]*(1+.45*b(v*hy*.8,x*4));n=N(x,v);return S(x,v)+n*lerp(-.06,th,tient(n,v*hy,x))
+            k.nappe(g,3,m,NEI,ref=lambda p:(0,p.y*.6,p.z-6),rnd=k.r.random())
+    for d in(-1,1):
+        E=[]
+        def f(w):v=cos_(w);t=.15+.20*b(v*hy*.7,d*3.)+.07*b(v*hy*2.1,d*7.);return v,max(-.03,t*(1.15 if t>0 else 1))
+        def g(u,w):
+            v,t=f(w);j=int(round(u*4));n=N(d*.93,v);t=lerp(-.03,t,tient(n,v*hy,d*2.));e=S(d*1.,v);out=Vec((e.x,e.y-S(0,v*.72).y,0));out=out.normalized() if out.length>1e-6 else Vec((d,0,0))
+            return (S(d*(.80+.10*b(v*hy*.45,d*11.)),v)+n*(-.04),S(d*.92,v)+n*t*.95,e+out*(.07+t*.55)+Vec((0,0,t*.75)),e+out*(.10+t*.62)-Vec((0,0,.05+t*.25)),e-out*.10-Vec((0,0,.10)))[j]
+        k.nappe(g,4,m,NEI,ref=lambda p:(p.x*.93,p.y*.93,p.z-.05) if False else (0,p.y*.8,p.z-1.2),rnd=k.r.random())
+        i=0
+        while i<int(hy*1.1):
+            w=k.r.uniform(.12,.88);gr=k.r.randint(1,4)
+            for z in range(gr):
+                v,t=f(min(.92,w+z*.017*8/hy));l=k.r.uniform(.18,.95)*(1.25 if t>.12 else .7)*(1-.18*z);e=S(d*1.,v);n=N(d*.93,v);out=Vec((n.x,n.y,0)).normalized() if abs(n.x)+abs(n.y)>1e-6 else Vec((d,0,0));k.glacon(e+out*(.05+max(0,t)*.4)-Vec((0,0,.07)),l)
+            i+=gr
+def neige_jupe(k,o,ra,ze,ell=(1,1),n=16,T=.17,monte=.9,pente=.6):
+    """bourrelet de neige et glaçons sur le bord bas d'un toit conique ; ra = rayon au bord"""
+    if k.q<1:return
+    q=Vec((k.r.uniform(0,40),k.r.uniform(0,40),0));b=lambda a,e:noise.noise(Vec((math.cos(a)*e,math.sin(a)*e,2.))+q)
+    def g(u,w):
+        a=u*TAU;t=max(-.02,T*(1.+1.0*b(a,1.7)+.6*b(a,4.)));l=monte*(1+.9*b(a,2.3)+.4*b(a,5.));r,z=((ra-l,l*pente+.03-.05),(ra-l*.45,l*.45*pente+t*.95),(ra+.02+t*.35,.05+t*.9),(ra+.09+t*.5,-.03-t*.2),(ra-.12,-.05))[int(round(w*4))];return (o[0]+math.cos(a)*r*ell[0],o[1]+math.sin(a)*r*ell[1],ze+z)
+    k.nappe(g,n,4,NEI,tour=True,ref=lambda p:(o[0],o[1],p.z-1.5))
+    for _ in range(int(ra*2.0)):
+        a=k.r.uniform(0,TAU)
+        for z in range(k.r.randint(1,3)):aa=a+z*.16/ra;k.glacon((o[0]+math.cos(aa)*(ra-.01)*ell[0],o[1]+math.sin(aa)*(ra-.01)*ell[1],ze-.03),k.r.uniform(.2,.9))
 def nervures(k,pt,hx,vs,z0,z1,c=BOI,r=.17,av=.35,t=1.):
     """côtes de navire : montants courbes le long du mur, qui s'écartent sous l'avancée"""
     if k.q<1:return
@@ -237,6 +341,8 @@ def fleche(k,o,r,z0,h,c=ARD,evase=1.35,n=None,orn=True,ell=(1,1),t=1.,l=6):
     if k.q>0:pr=[(r*.96,z0+.12)]+pr
     elif k.q<0:pr=[(0.001,z0)]+pr
     k.tour(pr,n or k.n(16,8,8),c,o=o,ell=ell,t=t,uv0=(0,0),ref=lambda p:(o[0],o[1],p.z-r*.4 if p.z>z0+.2 else p.z+99))
+    if k.q>0:
+        e=pr[2] if len(pr)>2 else pr[1];b_=pr[1];neige_jupe(k,o,b_[0],b_[1],ell,n=max(12,int((n or 16)*1.1)),monte=min(1.1,r*.35),pente=min(1.6,(e[1]-b_[1])/max(.1,b_[0]-e[0])))
     if orn and k.q>0:anneau(k,(o[0],o[1],z0+h+.55),.62,.09,n=9,m=4)
     elif orn and k.q==0:k.tube([(o[0],o[1],z0+h-.3),(o[0],o[1],z0+h+1.1)],[.12,.02],OR,3)
 def anneau(k,p,R,r,c=OR,n=20,m=6,a0=.6,trou=1.1,axe='y',t=1.,plat=1.,az=0.):

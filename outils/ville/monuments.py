@@ -53,7 +53,7 @@ def socle(k):
 @mod('v_beffroi',seed=23)
 def beffroi(k):
     ZP=42.;TO=4.4;seg=k.n(18,10,12);N=int(TO*seg);ra=lambda z:3.9-1.3*ss(0,ZP,z)+1.2*(1-ss(-2,5,z));aF=pi/2;a=lambda w:aF-(1-w)*TO*TAU;Z=lambda w:lerp(-.2,ZP,w);n=k.n(20,10,8)
-    k.tour([(ra(z),z) for z in np.linspace(-1.5,3,k.n(3,2,2))],n,BAS);k.tour([(ra(z),z) for z in np.linspace(2.9,ZP,k.n(8,4,3))],n,MAR,t=.92)
+    k.tour([(ra(z),z) for z in np.linspace(-1.5,3,k.n(3,2,2))],n,MOE);k.tour([(ra(z),z) for z in np.linspace(2.9,ZP,k.n(8,4,3))],n,PIT,t=.92)
     re=lambda w:ra(Z(w))+3.05
     H=lambda r,w,dz:Vec((math.cos(a(w))*r,math.sin(a(w))*r,Z(w)+dz))
     ct=lambda p:(p.x*.0,p.y*.0,0)
@@ -147,8 +147,8 @@ def rempart(k):
     def sec(i0,i1,c,t=1.,**kw):
         A=pr[i0:i1+1];m=len(A)-1
         k.nappe(lambda u,v:(lerp(-12,12,u),A[int(round(v*m))][0],A[int(round(v*m))][1]+(on(lerp(-12,12,u)) if A[int(round(v*m))][1]>10.1 else 0)),n,m,c,lu=24,t=t,uv0=(0,0),ref=lambda p:Vec((p.x,0.,0)) if False else Vec((p.x,-120+0 if False else 0,4)),**kw)
-    if k.q>0:sec(0,1,BAS);sec(1,3,MAR,.93);sec(3,7,BAS,1.1);sec(7,8,PAV);sec(8,11,BAS)
-    elif k.q==0:sec(0,1,BAS);sec(1,2,MAR,.93);sec(2,6,BAS,1.1);sec(6,7,PAV);sec(7,8,BAS)
+    if k.q>0:sec(0,1,MOE);sec(1,3,PIT,.93);sec(3,7,BAS,1.1);sec(7,8,PAV);sec(8,11,MOE)
+    elif k.q==0:sec(0,1,MOE);sec(1,2,PIT,.93);sec(2,6,BAS,1.1);sec(6,7,PAV);sec(7,8,MOE)
     else:sec(0,len(pr)-1,BAS)
     if k.q>0:
         for x in(-8,0,8):
@@ -166,7 +166,7 @@ def porte(k):
         fens(k,o,ra,[(pi/2+e,z) for z in(7,15) for e in(-.7,.7)],lanc=(.5,2.4));balcon(k,o,ra(13)-.1,ra(13)+1.5,13,.5,pi-.5,BAS,OR,n=k.n(8,4,3))
     # arc brisé entre les tours
     n=k.n(18,8,6);W=6.6;arc=lambda u:(lerp(-W,W,u),14.2*pw(1-pw(abs(2*u-1),1.7),.62));top=lambda x:17.2+6.2*pw(1-abs(x)/7,2.2)+1.6*(abs(x)/7)**2
-    for y in(-1,1):k.nappe(lambda u,v:Vec((arc(u)[0]*1.02,y*lerp(1.9,1.6,v),lerp(arc(u)[1]-.9 if False else arc(u)[1],top(arc(u)[0]),v))),n,1,BAS,ref=(0,0,17),t=1.05)
+    for y in(-1,1):k.nappe(lambda u,v:Vec((arc(u)[0]*1.02,y*lerp(1.9,1.6,v),lerp(arc(u)[1]-.9 if False else arc(u)[1],top(arc(u)[0]),v))),n,1,MOE,ref=(0,0,17),t=1.05)
     k.nappe(lambda u,v:Vec((arc(u)[0]*1.02,lerp(-1.9,1.9,v),arc(u)[1])),n,1,BAS,ref=lambda p:Vec((p.x*2.2,0,p.z*1.6+6)),t=.8);k.nappe(lambda u,v:Vec((arc(u)[0]*1.02,(-2.6,-1.5,0,1.5,2.6)[int(round(v*4))],top(arc(u)[0])+(-.75,.15,1.15,.15,-.75)[int(round(v*4))])) if k.q>=0 else Vec((arc(u)[0]*1.02,lerp(-1.8,1.8,v),top(arc(u)[0]))),n,4 if k.q>=0 else 1,ARD,ref=(0,0,0),uv0=(0,0));k.tube([(arc(u)[0]*1.02,0,top(arc(u)[0])+1.2) for u in np.linspace(0,1,k.n(17,7))],.2,OR,k.n(5,3),up=(0,1,0)) if k.q>=0 else None
     if k.q>=0:
         for y in(-1,1):k.tube([(arc(u)[0]*.99,y*1.95,arc(u)[1]) for u in np.linspace(0,1,k.n(23,9))],.34,OR,k.n(5,3),up=(0,1,0))
@@ -183,7 +183,7 @@ def pont(k):
     n=k.n(22,10,8);H=lambda y:2.6*pw(1-(y/17)**2,1.);lar=lambda y:4.5+.9*(abs(y)/17)**4;ar=lambda y:-1.6+H(y)*1.0-(0 if abs(y)>13 else 0);bas=lambda y:min(H(y)-.7,-4.8+5.9*pw(1-(y/13.2)**2,.5)) if abs(y)<13.2 else -4.8
     Y=lambda u:17*lerp(-1,1,u)
     k.nappe(lambda u,v:Vec((lerp(-1,1,v)*lar(Y(u)),Y(u),H(Y(u)))),n,2 if k.q>=0 else 1,PAV,ref=(0,0,-9),lu=35)
-    for d in(-1,1):k.nappe(lambda u,v:Vec((d*(lar(Y(u))+(0,.12,-.2)[int(round(v*2))]),Y(u),(H(Y(u)),H(Y(u))-.5,bas(Y(u)))[int(round(v*2))])),n,2,MAR if k.q>=0 else BAS,ref=(0,0,-2),t=.95)
+    for d in(-1,1):k.nappe(lambda u,v:Vec((d*(lar(Y(u))+(0,.12,-.2)[int(round(v*2))]),Y(u),(H(Y(u)),H(Y(u))-.5,bas(Y(u)))[int(round(v*2))])),n,2,PIT if k.q>=0 else BAS,ref=(0,0,-2),t=.95)
     k.nappe(lambda u,v:Vec((lerp(-1,1,v)*(lar(Y(u))-.2),Y(u),bas(Y(u)))),n,1,BAS,ref=(0,0,9),t=.8)
     if k.q>=0:
         for d in(-1,1):
@@ -206,7 +206,7 @@ def quai(k):
     if k.q>0:
         for y in(-12,-4,4):
             for d in(-1,1):k.tube([(d*5.2,y,-.1),(d*5.2,y,.75),(d*5.2,y,.8),(d*5.2,y,.95)],[.26,.22,.36,.33],OR,8)
-        for y in np.arange(-18,18,4.):k.tube([(-la(y),y,.06+z(y)),(la(y),y,.06+z(y))],.09,BOI,3,t=.8,up=(0,1,0))
+        for y in(-16,-8,0,8):k.tube([(-la(y),y,z(y)-.045),(la(y),y,z(y)-.045)],.09,BOI,3,t=.8,up=(0,1,0))
     PTS['v_quai']={'bout':[0,0,-18],'bittes':[[d*5.2,.9,-y] for y in(-12,-4,4) for d in(-1,1)]};return []
 @mod('v_escalier3',seed=30)
 def escalier(k):
@@ -217,7 +217,7 @@ def escalier(k):
     else:k.nappe(lambda u,v:Vec((lerp(-5,5,u),lerp(7,-7,v)+(creux(lerp(-5,5,u))-.9)*(v<.5),(0,6)[int(round(v))])),k.n(6,4,2),1,PAV,ref=(0,0,-30))
     zz=lambda y:6*(7-y)/14
     for d in(-1,1):
-        m=k.n(10,5,3);k.nappe(lambda u,v:Vec((d*(4.95,4.95,5.85,6.05)[int(round(v*3))],lerp(7.3,-7,u),max(-1.5,(-1.5,1.0+zz(lerp(7.3,-7,u))+.25*math.sin(u*pi),1.0+zz(lerp(7.3,-7,u))+.25*math.sin(u*pi),-1.5)[int(round(v*3))]))),m,3,MAR,ref=(d*5.4,0,0),t=.95)
+        m=k.n(10,5,3);k.nappe(lambda u,v:Vec((d*(4.95,4.95,5.85,6.05)[int(round(v*3))],lerp(7.3,-7,u),max(-1.5,(-1.5,1.0+zz(lerp(7.3,-7,u))+.25*math.sin(u*pi),1.0+zz(lerp(7.3,-7,u))+.25*math.sin(u*pi),-1.5)[int(round(v*3))]))),m,3,PIT,ref=(d*5.4,0,0),t=.95)
         for y in(7.3,-7):k.bout([(d*x,y,h) for x,h in((4.95,-1.5),(4.95,1+zz(y)),(5.85,1+zz(y)),(6.05,-1.5))],(0,y,0),MAR)
         if k.q>=0:
             k.tube([(d*5.4,y,1.08+zz(y)+.25*math.sin((7.3-y)/14.3*pi)) for y in np.linspace(7.2,-7,k.n(9,5))],.16,OR,k.n(5,3))

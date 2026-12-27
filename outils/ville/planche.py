@@ -3,7 +3,7 @@ import sys,os,json,math,bpy
 sys.path.insert(0,'/home/user/millionieme-hiver/outils/ville');import vue
 from vue import *
 from PIL import Image,ImageDraw,ImageFont
-suf='_l' if '--loin' in sys.argv else '_col' if '--col' in sys.argv else '';W,H,COL=(400,340,7) if not suf else (230,200,11);J=json.load(open(OUT+'ville_modules.json'));L=[a for a in sys.argv[1:] if a[0]!='-'] or list(J);V=[]
+suf='_l' if '--loin' in sys.argv else '_col' if '--col' in sys.argv else '';W,H,COL=(400,340,7) if not suf else (230,200,11);J=json.load(open(OUT+'ville_modules.json'));L=[a for a in sys.argv[1:] if a[0]!='-'] or [k for k in J if not k.startswith("v_pin")];V=[]
 for nom in L:
     if os.path.exists(T+'vig/'+nom+suf+'.jpg') and '--garde' in sys.argv:V.append((nom,T+'vig/'+nom+suf+'.jpg',J[nom]));continue
     bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;bpy.ops.import_scene.gltf(filepath=OUT+nom+suf+'.glb');ob=[o for o in bpy.data.objects if o.type=='MESH'];P=[o.matrix_world@v.co for o in ob for v in o.data.vertices];pend=nom in('v_glacon','v_lanterne','v_cordage')

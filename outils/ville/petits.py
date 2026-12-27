@@ -37,7 +37,7 @@ def banc(k):
     return []
 @mod('v_puits',seed=43)
 def puits(k):
-    n=k.n(16,8,8);k.tour([(1.5,-1),(1.38,.1),(1.25,.95),(1.35,1.05),(1.1,1.08),(1.0,.9),(.98,-.4)] if k.q>=0 else [(1.5,-1),(1.3,1.05),(.001,1.05)],n,BAS,ref=(0,0,-3) if k.q<0 else (lambda p:(p.x*.9 if math.hypot(p.x,p.y)>1.15 else p.x*1.2,p.y*.9 if math.hypot(p.x,p.y)>1.15 else p.y*1.2,p.z-.01)));
+    n=k.n(16,8,8);k.tour([(1.5,-1),(1.38,.1),(1.25,.95),(1.35,1.05),(1.1,1.08),(1.0,.9),(.98,-.4)] if k.q>=0 else [(1.5,-1),(1.3,1.05),(.001,1.05)],n,MOE,ref=(0,0,-3) if k.q<0 else (lambda p:(p.x*.9 if math.hypot(p.x,p.y)>1.15 else p.x*1.2,p.y*.9 if math.hypot(p.x,p.y)>1.15 else p.y*1.2,p.z-.01)));
     if k.q>=0:
         k.tour([(1.0,.1),(.001,.1)],n,GLA,ref=(0,0,-5));L=[(math.cos(a)*1.35,0,1.0+math.sin(a)*2.0) for a in np.linspace(0,pi,k.n(9,5))];k.tube(L,.12,BOI,k.n(6,3),up=(0,1,0));toit_(k);k.tube([(0,0,2.9),(0,0,1.7)],.025,BOI,3)
         cyl(k,(0,0,1.3),.2,.38,BOI,k.n(8,4))
@@ -130,27 +130,7 @@ def epave(k):
     if k.q>0:
         for i in range(9):a=r.uniform(0,TAU);q=r.uniform(4,7);x,y=math.cos(a)*q,math.sin(a)*q*1.7;b=r.uniform(0,pi);k.tube([(x-math.cos(b)*1.1,y-math.sin(b)*1.1,.02),(x,y,.12),(x+math.cos(b)*1.1,y+math.sin(b)*1.1,r.uniform(.05,.6))],.12,BOI,4,t=1.1)
     return [(0,0,2.0)]
-def pin(k,H,R,et,seed):
-    r=random.Random(seed);k.tube([(0,0,-1.5),(.1,0,H*.35),(0,.06,H*.97)],[R*.085+.08,R*.06+.05,.03],BOI,k.n(6,3,4),t=1.1)
-    if k.q<0:return
-    # étages de branches : corolles tombantes à bord découpé, chaque lobe est une branche chargée
-    for j in range(et):
-        w=j/(et-1);z=lerp(H*.17,H*.90,w**.92);rr=R*(1-w)**.82*r.uniform(.92,1.06)+.28;m=max(4,int(round(lerp(10,4,w)))) if k.q>0 else 5;ph=r.uniform(0,TAU);ht=rr*.40+.45;ob=(r.uniform(-.05,.05)*rr,r.uniform(-.05,.05)*rr)
-        L=[r.uniform(.66,1.18) for _ in range(m)];D=[r.uniform(-.12,.16) for _ in range(m)]
-        for i in range(m):
-            a=ph+TAU*i/m;d=Vec((math.cos(a),math.sin(a),0));s=Vec((-math.sin(a),math.cos(a),0));l=rr*L[i];c=Vec((ob[0]*w,ob[1]*w,z+r.uniform(-.22,.22)*(k.q>0)*(1-w)));a+=r.uniform(-.14,.14)*(k.q>0);d=Vec((math.cos(a),math.sin(a),0));s=Vec((-math.sin(a),math.cos(a),0));la=TAU*rr/m*(.50 if k.q>0 else .62)
-            tip=c+d*l+Vec((0,0,-ht*(.55+D[i])));mid=c+d*l*.55+Vec((0,0,-ht*.02));top=c+Vec((0,0,ht*.38));bL=c+d*l*r.uniform(.52,.68)+s*la*.78+Vec((0,0,-ht*.62));bR=c+d*l*r.uniform(.52,.68)-s*la*.78+Vec((0,0,-ht*.62));vq=r.uniform(.72,1.);cr=(vq*.52,vq*.86,vq*.60);cs=(.22,.34,.25);rd=r.random();re_=r.random()
-            I=[k.v(q) for q in(top,mid,tip,bL,bR)];uv=lambda q:((q-c).dot(s)*1.1+.5+i*.37,(q-c).dot(d)*.28)
-            P=[top,mid,tip,bL,bR]
-            for f in((0,4,1),(4,2,1),(0,1,3),(1,2,3)):
-                nr=(P[f[1]]-P[f[0]]).cross(P[f[2]]-P[f[0]]);f=f if nr.z>0 else f[::-1];k.f([I[q] for q in f],[uv(P[q]) for q in f],BAS,rd,cr)
-            if k.q>0:
-                J=[k.v(q-Vec((0,0,.004))) for q in(top,tip,bL,bR)];Q=[c,tip,bL,bR]
-                for f in((0,1,3),(0,2,1)):k.f([J[q] for q in f],[uv(Q[q]) for q in f],BAS,re_,cs)
-@mod('v_pin_1',seed=51,force=.4)
-def pin1(k):pin(k,12.,2.7,12 if k.q>0 else 8,5);return []
-@mod('v_pin_2',seed=52,force=.4)
-def pin2(k):pin(k,18.,3.5,15 if k.q>0 else 9,8);return []
+# épicéas : voir pins.py
 @mod('v_roc_1',seed=53,ang=34)
 def roc1(k):
     k.caillou((0,0,1.0),(1.9,1.6,3.2),BAS,k.n(3,1,1),6,cut=12)

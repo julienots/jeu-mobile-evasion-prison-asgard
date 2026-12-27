@@ -1,7 +1,7 @@
 class_name Ville extends Node3D
 # La ville et son dehors : terrain, bâti proche et lointain, collisions, chaleur des foyers
 const CASE := 128.0
-var L: Dictionary; var N := 385; var PAS := 4.0; var D := 768.0; var H := PackedFloat32Array(); var mat: ShaderMaterial; var m_sol: ShaderMaterial; var semis: Array = []; var _corps: Array[RID] = []; var _k := 0; var _crat := []; var foyers := []; var P: Dictionary; var proche := 100.0; var niveau: Node
+var L: Dictionary; var N := 385; var PAS := 4.0; var D := 768.0; var H := PackedFloat32Array(); var mat: ShaderMaterial; var m_sol: ShaderMaterial; var semis: Array = []; var _corps: Array[RID] = []; var _k := 0; var _crat := []; var _ages := []; var foyers := []; var P: Dictionary; var proche := 100.0; var niveau: Node
 static var _ma: ShaderMaterial
 static func matiere() -> ShaderMaterial:
 	if _ma == null: _ma = ShaderMaterial.new(); _ma.shader = load("res://shaders/ville.gdshader"); _tab(_ma); _ma.set_shader_parameter("bruit", Fx.bruit()); _ma.set_shader_parameter("nei", load("res://assets/tex/neige.png"))
@@ -49,6 +49,8 @@ func _plaque(pas: int) -> Mesh:
 	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = v; A[Mesh.ARRAY_NORMAL] = nr; A[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); return m
 func cratere(p: Vector3, r: float) -> void:
 	_crat.push_front(Vector4(p.x, p.z, r, 1.0)); if _crat.size() > 8: _crat.resize(8)
+	_ages.push_front(Time.get_ticks_msec() * .001); if _ages.size() > 8: _ages.resize(8)
+	m_sol.set_shader_parameter("cra_n", 1.0); m_sol.set_shader_parameter("ages", _ages + range(8 - _ages.size()).map(func(_i: int) -> float: return -99.0))
 	m_sol.set_shader_parameter("pas_h", _crat + range(8 - _crat.size()).map(func(_i: int) -> Vector4: return Vector4(9999, 9999, 1, 0)))
 # ------------------------------------------------ bâti
 static func _maille(n: String) -> Array:
@@ -88,18 +90,22 @@ func suit(c: Vector3) -> void:
 	# chaque image, une part du bâti choisit entre version proche et lointaine
 	for i in 6: _k = (_k + 1) % maxi(semis.size(), 1); semis[_k].suit(c, proche)
 func tout(c: Vector3) -> void: for s in semis: s.suit(c, proche)
-func qualite(q: int) -> void: proche = [56.0, 74.0, 130.0][q]; for s in semis: s.qualite(q)
+func qualite(q: int) -> void:
+	proche = [56.0, 74.0, 130.0][q]; for s in semis: s.qualite(q)
+	m_sol.shader = load("res://shaders/sol3%s.gdshader" % ("_fin" if q == 2 else "")); matiere().shader = load("res://shaders/ville%s.gdshader" % ("_fin" if q == 2 else "")); m_sol.set_shader_parameter("eau", 1.0)
 class Semis extends Node3D:
 	const VIDE := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3(0, -900, 0))
-	var T: Array; var dedans := PackedByteArray(); var pres: MultiMeshInstance3D; var omb: MultiMeshInstance3D; var bl := Transform3D(); var ou := []; var grand := true; var loin := false; var cap := 64; var base := Transform3D(); var seul := false; var mul := 1.0
+	var T: Array; var dedans := PackedByteArray(); var pres: MultiMeshInstance3D; var omb: MultiMeshInstance3D; var rfl: MultiMeshInstance3D; var bl := Transform3D(); var ou := []; var grand := true; var loin := false; var cap := 64; var base := Transform3D(); var seul := false; var mul := 1.0
 	func _init(n: String, L_: Array, g: bool) -> void:
 		T = L_; grand = g; name = n; dedans.resize(T.size()); var M := Ville._maille(n); base = M[1]; seul = T.size() <= 8 and grand
 		pres = _mm(M[0], T.size() if seul else mini(T.size(), cap)); add_child(pres)
 		if Mats.a(n + "_l"):
 			# l'ombre se dessine avec la version légère : même silhouette, dix fois moins de triangles
 			var O := Ville._maille(n + "_l"); bl = O[1]; omb = _mm(O[0], pres.multimesh.instance_count); omb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; pres.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(omb)
+			# dans les reflets aussi, la version légère suffit
+			pres.layers = Miroir.C_SANS; rfl = MultiMeshInstance3D.new(); rfl.multimesh = omb.multimesh; rfl.material_override = Ville.matiere(); rfl.cast_shadow = 0; rfl.layers = Miroir.C_REFLET; rfl.visible = false; rfl.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; rfl.add_to_group("reflet"); add_child(rfl)
 		pres.multimesh.visible_instance_count = 0; pres.custom_aabb = AABB(Vector3.ONE * -1200, Vector3.ONE * 2400)
-		if omb: omb.multimesh.visible_instance_count = 0; omb.custom_aabb = pres.custom_aabb
+		if omb: omb.multimesh.visible_instance_count = 0; omb.custom_aabb = pres.custom_aabb; rfl.custom_aabb = pres.custom_aabb
 		mul = 1.0 if grand else (1.15 if n.begins_with("v_pin") or n == "v_epave" else .8)
 		if not Mats.a(n + "_l"): return
 		loin = true; var F := Ville._maille(n + "_l"); var C := {}

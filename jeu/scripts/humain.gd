@@ -41,6 +41,20 @@ func _vraie() -> void:
 	anneau = _anneau(); var b := attache("spine_03"); b.add_child(anneau); anneau.position = Vector3(0, .10, -.34)
 	set_pierre(0.0); set_armure(0.0)
 static var _legers := {}
+static func _tasse(A: Array) -> Array:
+	# ne garde que les sommets encore utilisés : le téléphone n'anime que ceux-là
+	var ix: PackedInt32Array = A[Mesh.ARRAY_INDEX]; var nv := (A[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(); var m := PackedInt32Array(); m.resize(nv); m.fill(-1); var gar := PackedInt32Array(); var jx := PackedInt32Array(); jx.resize(ix.size())
+	for i in ix.size():
+		var o := ix[i]
+		if m[o] < 0: m[o] = gar.size(); gar.append(o)
+		jx[i] = m[o]
+	var B := []; B.resize(Mesh.ARRAY_MAX)
+	for k in Mesh.ARRAY_MAX - 1:
+		if A[k] == null: continue
+		var s: Variant = A[k]; var pas: int = s.size() / nv; var t: Variant = s.duplicate(); t.resize(gar.size() * pas)
+		for j in gar.size(): for e in pas: t[j * pas + e] = s[gar[j] * pas + e]
+		B[k] = t
+	B[Mesh.ARRAY_INDEX] = jx; return B
 static func _leger(m: Mesh) -> Mesh:
 	# le moteur garde le détail complet quand la caméra touche le corps : on prend nous-mêmes un niveau allégé (4000 triangles au plus)
 	if _legers.has(m): return _legers[m]
@@ -52,6 +66,7 @@ static func _leger(m: Mesh) -> Mesh:
 			for k in n: ix[k] = b.decode_u32(k * 4) if gros else b.decode_u16(k * 2)
 			A[Mesh.ARRAY_INDEX] = ix
 			if n <= 12000: break
+		A = _tasse(A)
 		r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A, [], {}, m.surface_get_format(i) & (Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)))
 	r.custom_aabb = m.get_aabb(); _legers[m] = r; return r
 func _ombre(m: MeshInstance3D) -> void:

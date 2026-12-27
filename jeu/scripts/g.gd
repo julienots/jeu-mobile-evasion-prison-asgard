@@ -69,7 +69,7 @@ func sauve_rg() -> void:
 	if f: f.store_string(JSON.stringify(rg)); f.close()
 	applique()
 # résolution souple : si le téléphone ne suit pas plusieurs secondes de suite, l'image 3D perd quelques pixels, puis les effets les plus lourds
-var _dyn := 1.0; var _moy := 0.0; var _lent := 0.0; var allege := false
+var _dyn := 1.0; var _moy := 0.0; var _lent := 0.0; var allege := false; var palier := 0
 func _souple(d: float) -> void:
 	if test or get_tree().paused or niveau == null or d > .4 or DisplayServer.get_name() == "headless": _lent = 0.0; return
 	_moy = lerpf(_moy, d, .04); _lent = _lent + d if _moy > 1.22 / float(rg.ips) else maxf(0.0, _lent - d * 2.0)

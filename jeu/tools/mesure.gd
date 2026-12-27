@@ -1,42 +1,21 @@
-extends SceneTree
-func skel(n):
-	if n is Skeleton3D: return n
-	for c in n.get_children():
-		var s = skel(c)
-		if s: return s
-	return null
-func _init():
-	var d := GLTFDocument.new(); var st := GLTFState.new(); d.append_from_file(ProjectSettings.globalize_path("res://assets/chars/heros.glb"), st); var sk: Skeleton3D = skel(d.generate_scene(st)); var lib: AnimationLibrary = load("res://assets/chars/anims.res")
-	var ids := {}; for b in ["foot_l","foot_r","hand_l","hand_r","pelvis"]: ids[b] = sk.find_bone(b)
-	for an in lib.get_animation_list():
-		var a := lib.get_animation(an); var loco: bool = an in ["Walk_Loop","Walk_Formal_Loop","Jog_Fwd_Loop","Sprint_Loop","Zombie_Walk_Fwd_Loop","Crouch_Fwd_Loop","Walk_Carry_Loop"]; var att: bool = "Punch" in an or "Melee" in an or "Sword" in an or "Tree" in an or "Throw" in an or "Shield" in an or "Zombie_Scratch" in an or "Shoot" in an or "Jump" in an or an in ["Roll","LayToIdle","Death01"]
-		if not (loco or att): continue
-		var n := int(a.length*60); var P := {}; for b in ids: P[b] = []
-		for f in n+1:
-			var t := f/60.0
-			for tr in a.get_track_count():
-				var bi := sk.find_bone(String(a.track_get_path(tr).get_concatenated_subnames()))
-				if a.track_get_type(tr) == Animation.TYPE_ROTATION_3D: sk.set_bone_pose_rotation(bi, a.rotation_track_interpolate(tr,t))
-				else: sk.set_bone_pose_position(bi, a.position_track_interpolate(tr,t))
-			var gl := []
-			for i in sk.get_bone_count():
-				var lt := Transform3D(Basis(sk.get_bone_pose_rotation(i)), sk.get_bone_pose_position(i)); var pa := sk.get_bone_parent(i); gl.append(gl[pa]*lt if pa>=0 else lt)
-			for b in ids: P[b].append(gl[ids[b]].origin)
-		if loco:
-			var v := 0.0; var c := 0
-			for b in ["foot_l","foot_r"]:
-				var lo := 9.0; for p in P[b]: lo = minf(lo,p.y)
-				for i in n: if P[b][i].y < lo+.025 and P[b][i+1].y < lo+.025: v += (P[b][i].z-P[b][i+1].z)*60; c += 1
-			print(an," vitesse ",snappedf(v/maxi(c,1),.01)," duree ",snappedf(a.length,.01))
-		else:
-			var s := str(an," L",snappedf(a.length,.01))
-			for b in ["hand_l","hand_r"]:
-				var mv := 0.0; var it := 0; var mz := -9.0; var iz := 0
-				for i in n:
-					var sp: float = P[b][i].distance_to(P[b][i+1])*60
-					if sp > mv: mv = sp; it = i
-					if P[b][i].z > mz: mz = P[b][i].z; iz = i
-				s += str(" | ",b[-1]," vmax ",snappedf(mv,.1)," @",snappedf(it/60.0,.01)," loin ",snappedf(mz,.01)," @",snappedf(iz/60.0,.01))
-			var py := []; for k in 5: py.append(snappedf(P["pelvis"][int(k*n/4.0)].y,.01))
-			s += str(" bassin y ",py," z ",snappedf(P["pelvis"][n].z,.01)); print(s)
-	quit()
+extends Node
+# banc : --etape=ville|ile|cellule --vue=x,y,z,lx,ly,lz,fov --q=1 --n=12 --tours=3 --cas="nom:appel;nom:appel" : chaque cas est une expression évaluée sur le niveau, les cas alternent
+func _ready() -> void:
+	var a := {}; for x in OS.get_cmdline_user_args(): var i := x.find("="); if i > 0: a[x.substr(2, i - 2)] = x.substr(i + 1)
+	Engine.max_fps = 0; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var ui := Ui.new(); add_child(ui); G.test = true; G.sv.etape = a.get("etape", "ville"); G.rg.qualite = int(a.get("q", "1")); G.rg.ips = 0; G.applique()
+	var n: Node = (load("res://scripts/%s.gd" % {"cellule": "niv_geole", "prison": "niv_geole", "ile": "niv_ile", "ville": "niv_ville", "univers": "niv_univers"}[G.sv.etape]) as GDScript).new(); add_child(n)
+	for k in 6: await get_tree().process_frame
+	ui.noir.color.a = 0; ui.hud.visible = false
+	if a.has("appel"): for m in a.appel.split(","): n.call(m)
+	var f: PackedStringArray = a.get("vue", "1.4,2.0,26.6,0,1.6,24,40").split(","); if n.cam: n.cam.plan(Vector3(float(f[0]), float(f[1]), float(f[2])), Vector3(float(f[3]), float(f[4]), float(f[5])), float(f[6]))
+	for k in 10: await get_tree().process_frame
+	var C := []; for c in String(a.get("cas", "tel quel:0")).split(";"): var p: PackedStringArray = c.split(":", true, 1); var e := Expression.new(); e.parse(p[1], ["G", "RS"]); C.append([p[0], e, []])
+	var N := int(a.get("n", "10"))
+	for t in int(a.get("tours", "3")):
+		for c in C:
+			(c[1] as Expression).execute([G, RenderingServer], n); for k in 3: await get_tree().process_frame
+			var u := Time.get_ticks_usec(); for k in N: await get_tree().process_frame
+			c[2].append((Time.get_ticks_usec() - u) / 1000.0 / N)
+			if t == 0: c.append("%d appels, %d k tri" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+	for c in C: c[2].sort(); print("MESURE %-22s %6.1f ms   (%s)  %s" % [c[0], c[2][c[2].size() / 2], ", ".join(c[2].map(func(x: float) -> String: return "%.0f" % x)), c[3]])
+	get_tree().quit()

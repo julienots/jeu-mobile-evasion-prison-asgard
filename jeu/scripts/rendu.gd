@@ -7,7 +7,7 @@ static func regle(env: Environment, q: int) -> void:
 static func contact(n: Node, q: int, rayon := .9, force := 1.0, loin := 70.0) -> void:
 	var m: MeshInstance3D = n.get_node_or_null("contact")
 	if m == null:
-		m = MeshInstance3D.new(); m.name = "contact"; var k := QuadMesh.new(); k.size = Vector2.ONE; m.mesh = k; m.custom_aabb = AABB(Vector3.ONE * -9000, Vector3.ONE * 18000); m.cast_shadow = 0
+		m = MeshInstance3D.new(); m.name = "contact"; var k := QuadMesh.new(); k.size = Vector2.ONE; m.mesh = k; m.custom_aabb = AABB(Vector3.ONE * -9000, Vector3.ONE * 18000); m.cast_shadow = 0; m.layers = Miroir.C_SANS
 		var s := ShaderMaterial.new(); s.shader = load("res://shaders/contact.gdshader"); s.render_priority = -128; m.material_override = s; n.add_child(m)
 	var s: ShaderMaterial = m.material_override; m.visible = q > 0 and not G.allege; s.set_shader_parameter("paires", 3 if q < 2 else 6); s.set_shader_parameter("rayon", rayon); s.set_shader_parameter("force", force); s.set_shader_parameter("loin", loin)
 # le ciel éclaire par le haut, le sol renvoie un peu par le bas : sans ombre portée, donc presque gratuit.

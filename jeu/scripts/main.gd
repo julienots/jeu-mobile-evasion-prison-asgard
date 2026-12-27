@@ -127,7 +127,9 @@ func _prechauffe() -> void:
 	for k in 3: await get_tree().process_frame
 	if not (niv is Niveau) or niv.heros == null: await get_tree().process_frame; return
 	var p: Vector3 = niv.cam.c3.global_position - niv.cam.c3.global_basis.z * 6
-	Fx.impact(niv, p, Vector3.UP); Fx.onde(niv, p); Fx.fumee(niv, p, 4); Fx.eclats(niv, p, 3)
+	Fx.impact(niv, p, Vector3.UP); Fx.onde(niv, p); Fx.fumee(niv, p, 4); Fx.eclats(niv, p, 3); Fx.gerbe(niv, p, .5); Fx.poudre(niv, p, Vector3.UP, .5); Fx.braises(niv, p, .5, 8, .8); Fx.etincelles(niv, p, 6)
+	var vu := niv.get_node_or_null("vitesse") as Rendu.Vue; if vu: vu.essai = .5
 	var o: Node3D = niv.lueur(p); var n := niv
 	for k in 5: await get_tree().process_frame
+	if is_instance_valid(vu): vu.essai = 0.0; vu._f = 0.0
 	if is_instance_valid(n) and is_instance_valid(o): o.queue_free()

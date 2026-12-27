@@ -70,27 +70,33 @@ func _ecris_rg() -> void:
 	var f := FileAccess.open("user://reglages.json", FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify(rg)); f.close()
 # Fluidité : si le téléphone ne suit pas plusieurs secondes de suite, on descend d'un palier. Du moins visible au plus visible.
-const COUPE := {"flou": 1, "contact": 3, "miroir_fin": 4, "miroir": 6, "rayons": 8}  # palier où l'effet s'arrête
-const FINESSE := [1.0, 1.0, .92, .92, .92, .84, .84, .76, .76, .70, .70]            # résolution 3D à chaque palier ; au dernier, 30 images fixes
+# chaque palier : [cadence, finesse 3D, effets coupés]. À 40, un écran 120 Hz reste parfaitement régulier : on garde les effets plutôt que de courir après 60.
+const PALIERS := [[60, 1.0, ""], [60, .94, "flou"], [60, .87, "flou,contact"], [40, .94, "flou"], [40, .88, "flou,contact"], [40, .82, "flou,contact,miroir_fin"], [30, .90, "flou,contact,miroir_fin"], [30, .82, "flou,contact,miroir_fin"], [30, .76, "flou,contact,miroir_fin,miroir"], [30, .68, "flou,contact,miroir_fin,miroir,rayons"]]
 var palier := 0; var puce := 1.0; var _moy := 0.0; var _lent := 0.0
-func peut(e: String) -> bool: return palier < int(COUPE[e])
+func peut(e: String) -> bool: return not (e in (PALIERS[palier][2] as String).split(","))
+func cadence() -> int:
+	var c := int(PALIERS[palier][0]); if c == 40: var hz := DisplayServer.screen_get_refresh_rate(); c = 40 if hz > 110 else (45 if hz > 85 else 30)
+	return mini(c, int(rg.ips))
 func _souple(d: float) -> void:
 	if test or get_tree().paused or niveau == null or d > .4 or DisplayServer.get_name() == "headless": _lent = 0.0; return
-	_moy = lerpf(_moy, d, .04); _lent = _lent + d if _moy > 1.22 / float(Engine.max_fps if Engine.max_fps > 0 else 60) else maxf(0.0, _lent - d * 2.0)
-	if _lent < 2.5 or palier >= FINESSE.size() - 1: return
-	_lent = 0.0; palier += 1; rg.palier = palier; _ecris_rg(); _paliers()
+	juge(d)
+func juge(d: float) -> void:
+	var but := 1.0 / cadence(); _moy = lerpf(_moy, d, .05); _lent = _lent + d if _moy > 1.18 * but else maxf(0.0, _lent - d * 2.0)
+	if _lent < 2.0 or palier >= PALIERS.size() - 1: return
+	# très loin du compte : on saute plusieurs paliers d'un coup, sans faire subir la descente
+	_lent = 0.0; palier = mini(palier + (3 if _moy > 1.9 * but else 1), PALIERS.size() - 1); _moy = 1.0 / cadence(); rg.palier = palier; _ecris_rg(); _paliers()
 func _paliers() -> void:
-	var q := int(rg.qualite); get_viewport().scaling_3d_scale = [.62, .8, 1.0][q] * puce * float(FINESSE[palier]); Engine.max_fps = 30 if palier >= FINESSE.size() - 1 else int(rg.ips)
+	var q := int(rg.qualite); get_viewport().scaling_3d_scale = [.62, .8, 1.0][q] * puce * float(PALIERS[palier][1]); Engine.max_fps = cadence()
 	if niveau and is_instance_valid(niveau) and niveau is Niveau: Rendu.contact(niveau, q)
 func _puce() -> void:
 	# réglage de départ d'après la puce graphique ; le joueur garde la main dans les réglages
 	var n := RenderingServer.get_video_adapter_name().to_lower(); var neuf := not FileAccess.file_exists("user://reglages.json"); puce = 1.0
 	for f in ["mali-g51", "mali-g52", "mali-g57", "mali-g71", "mali-g72", "adreno (tm) 5", "adreno (tm) 610", "adreno (tm) 612", "adreno (tm) 613", "adreno (tm) 616", "adreno (tm) 618", "adreno (tm) 619", "powervr"]: if f in n: puce = .9; if neuf: rg.qualite = 0
-	for f in ["mali-g68", "mali-g76", "mali-g610", "mali-g615", "adreno (tm) 642", "adreno (tm) 644", "adreno (tm) 695", "adreno (tm) 710"]: if f in n: puce = .88
+	for f in ["mali-g68", "mali-g76", "mali-g610", "mali-g615", "adreno (tm) 642", "adreno (tm) 644", "adreno (tm) 695", "adreno (tm) 710"]: if f in n: puce = .82
 func applique() -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Musique"), linear_to_db(maxf(.0001, rg.musique)))
 	for b in ["Effets", "Voix"]: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(b), linear_to_db(maxf(.0001, rg.effets)))
-	var v := get_viewport(); var q := int(rg.qualite); var cl := "%s/%s" % [q, rg.ips]; if cl != _cle: palier = 0 if _cle != "" else clampi(int(rg.get("palier", 0)) - 2, 0, 8); _cle = cl
+	var v := get_viewport(); var q := int(rg.qualite); var cl := "%s/%s" % [q, rg.ips]; if cl != _cle: palier = 0 if _cle != "" else clampi(int(rg.get("palier", 0)) - 1, 0, 9); _cle = cl
 	_paliers()
 	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][q], true)

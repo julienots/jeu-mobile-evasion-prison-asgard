@@ -247,7 +247,7 @@ func reglages(f: Callable) -> void:
 	var cyc := func(nom: String, cle: String, vals: Array, noms: Array) -> void:
 		var l := Ligne.new("", 28); var maj := func() -> void: var i := vals.find(G.rg[cle] if not (G.rg[cle] is float) else int(G.rg[cle])); l.text = "%s : %s" % [nom, noms[maxi(0, i)]]
 		maj.call(); l.pressed.connect(func() -> void: var i := vals.find(G.rg[cle] if not (G.rg[cle] is float) else int(G.rg[cle])); G.rg[cle] = vals[(i + 1) % vals.size()]; maj.call(); G.applique()); b.add_child(l)
-	cyc.call("Image", "qualite", [0, 1, 2], ["Économe", "Équilibrée", "Belle"]); cyc.call("Fluidité", "ips", [30, 60], ["30 images/s", "60 images/s"]); cyc.call("Flou de vitesse", "flou", [true, false], ["oui", "non"]); cyc.call("Vibrations", "vibration", [true, false], ["oui", "non"]); cyc.call("Sous-titres", "sous_titres", [true, false], ["oui", "non"]); cyc.call("Main", "gaucher", [false, true], ["droitier", "gaucher"])
+	cyc.call("Image", "qualite", [0, 1, 2], ["Économe", "Équilibrée", "Belle"]); cyc.call("Fluidité", "ips", [30, 40, 60], ["30 images/s", "40 images/s", "60 images/s"]); cyc.call("Flou de vitesse", "flou", [true, false], ["oui", "non"]); cyc.call("Vibrations", "vibration", [true, false], ["oui", "non"]); cyc.call("Sous-titres", "sous_titres", [true, false], ["oui", "non"]); cyc.call("Main", "gaucher", [false, true], ["droitier", "gaucher"])
 	var r := Ligne.new("Revenir"); r.pressed.connect(func() -> void: G.sauve_rg(); G.son("ui_retour"); f.call()); r.position = Vector2(marges.x + 28, S.y - marges.w - 98); menu.add_child(r)
 func commandes(f: Callable) -> void:
 	_fond(.90); var S := hud.size; var v := _colonne(marges.x + 40, S.y * .05); v.add_theme_constant_override("separation", 9); v.add_child(_lab("Commandes", 44))

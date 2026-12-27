@@ -31,6 +31,8 @@ func _physics_process(dt: float) -> void:
 	var loin := global_position.distance_to(H.global_position); if loin > 85.0: h.ap.active = false; visible = loin < 140; return
 	h.ap.active = true; visible = true; t += dt; _dc -= dt; posture = maxf(0, posture - dt * 9); _barre -= dt
 	var av := H.global_position - global_position; var dy := av.y; av.y = 0; var l := av.length(); var u := av / maxf(l, .01); var v := Vector3.ZERO; var vivant := H.etat != "mort"
+	if etat == "tenu": return
+	if etat == "vol": _plane(dt); return
 	match etat:
 		"garde":
 			v = _ronde(dt)
@@ -52,10 +54,12 @@ func _physics_process(dt: float) -> void:
 		"brise":
 			if t > 2.0: change("approche"); _dc = .4; h.set_p("lisere", .25)
 		"terre":
-			if t > 1.05 and h.actuel != "LayToIdle": h.joue("LayToIdle", .15, 1.25)
+			if t > 1.05 and not _releve: _releve = true; h.joue("LayToIdle", .15, 1.25, true)
 			if t > 2.1: change("approche"); _dc = .3
 		"mort":
-			velocity = velocity.move_toward(Vector3(0, velocity.y, 0), 20 * dt); velocity.y -= 24 * dt; move_and_slide(); var k := clampf((t - .9) / 1.3, 0, 1); h.set_p("dissol", k)
+			velocity = velocity.move_toward(Vector3(0, velocity.y, 0), 20 * dt); velocity.y -= 24 * dt; move_and_slide(); if _smash and is_on_floor(): _smash = false; _ecrase()
+			if h.actuel == "Projete" and t > .12 and is_on_floor(): h.couche(.14); velocity *= .3; Fx.fumee(niveau, global_position, 6, 1.5, niveau.c_poussiere, .9, 3, .5, .15, 0, .4)
+			var k := clampf((t - .9) / 1.3, 0, 1); h.set_p("dissol", k)
 			if t > .9 and not _porte: _porte = true; _lueurs()
 			if k > .55 and arme: arme.visible = false; if ecu: ecu.visible = false
 			if t > 2.4: queue_free()
@@ -96,6 +100,7 @@ func _attaque() -> void:
 		"colosse": _an = ["Sword_Attack", "Sword_Heavy_Combo", "Sword_Regular_C"].pick_random()
 	_prep = {"Sword_Regular_A": .62, "Sword_Regular_B": .62, "Sword_Dash": .72, "Shield_Dash": .6, "Sword_Regular_C": .85, "OverhandThrow": .8, "Sword_Attack": .95, "Sword_Heavy_Combo": 1.05}[_an]; _im = {"Sword_Regular_A": .22, "Sword_Regular_B": .24, "Sword_Dash": .32, "Shield_Dash": .12, "Sword_Regular_C": .60, "OverhandThrow": .37, "Sword_Attack": .38, "Sword_Heavy_Combo": .37}[_an]
 	h.joue(_an, .16, 1.0, true); _eclat()
+var _jongle := 0; var _smash := false; var _releve := false; var _vol_t := 0.0; var _cog := 0.0
 var _prep := .6; var _im := .2
 func _eclat() -> void:
 	# l'éclat d'or qui prévient
@@ -127,25 +132,71 @@ func _lance(av: Vector3, l: float) -> void:
 func pare() -> void:
 	posture = 0; change("brise"); h.joue("Idle_Shield_Break", .06, .8, true); h.set_p("lisere", 1.4); recul = global_basis.z * 5
 func frappe(d: float, de: Vector3, ty: String) -> bool:
-	if etat == "mort": return false
+	if etat in ["mort", "tenu"]: return false
+	if Ultime.retient(self, d, ty): return true
 	var v := global_position - de; v.y = 0; var u := v.normalized(); var p := global_position + Vector3(0, 1.25 * ech, 0) - u * rayon
 	if not eveille: d *= 1.6; reveille()
-	if type == "bouclier" and etat not in ["brise", "terre", "touche"] and ty != "lourd" and (-global_basis.z).dot(-u) > .25 and etat != "attaque":
+	if type == "bouclier" and etat not in ["brise", "terre", "touche", "vol"] and ty not in ["lourd", "envol", "air", "ecrase"] and (-global_basis.z).dot(-u) > .25 and etat != "attaque":
 		posture += 16 if ty == "leger" else 34; recul = u * 5; G.son("impact_armure", p, 0, 1.25); Fx.etincelles(niveau, p, 10, Color(1, .85, .5), 7, -u); h.joue("Shield_OneShot", .05, 1.0, true)
 		if posture >= 48: pare(); G.son("parade", p, 0, .7)
 		return true
 	if etat == "brise": d *= 1.5
 	pv -= d; _barre = 3.0; h.flash = 1.0; Fx.impact(niveau, p, -u, mat_i, 1.0 if ty == "leger" else 1.7); G.son(son_i, p, 0 if ty == "leger" else 3, 1.0 if ty == "leger" else .8); posture += d
-	if pv <= 0: _meurt(u, ty); return true
-	if type == "colosse" and ty != "lourd" and posture < 42: return true
-	if ty == "lourd" and type != "colosse": change("terre"); recul = u * 13; h.joue("Hit_Knockback", .05, 1.0, true)
+	if pv <= 0:
+		# touché à mort en plein vol : il ne tombe qu'une fois au sol, on peut encore le suivre
+		if ty in ["envol", "air"] and type != "colosse" and _jongle < 4 and G.heros is Heros and not (G.heros is Fin) and G.heros.etat in ["attaque", "aerien"]: _jongle += 1; pv = -.5; _envole(u, ty); return true
+		_meurt(u, ty); return true
+	if type == "colosse" and ty not in ["lourd", "envol", "air", "ecrase"] and posture < 42: return true
+	if etat == "vol" and ty in ["leger", "fort", "rayon"]: ty = "air"
+	if ty in ["lourd", "envol", "air", "ecrase"]: _envole(u, ty); h.set_p("lisere", .25); return true
 	else: posture = 0.0 if type == "colosse" else posture; change("touche"); recul = u * (4.5 if ty == "leger" else 9.0); h.joue(["Hit_Chest", "Hit_Head"].pick_random(), .04, .85, true)
 	h.set_p("lisere", .25); return true
+func _envole(u: Vector3, ty: String) -> void:
+	# arraché du sol : il part, il tourne, il cogne ce qu'il rencontre
+	if etat != "vol": _vol_t = 0.0; h.joue("Projete", .06, 1.1, true)
+	if jeton: jeton = false; niveau.jetons -= 1
+	var lourd := .62 if type == "colosse" else 1.0; etat = "vol"; t = 0.0; _porte = false; _releve = false; _smash = ty == "ecrase"; recul = Vector3.ZERO; floor_snap_length = 0.0; collision_mask = 1
+	match ty:
+		"envol": velocity = u * 2.6 + Vector3(0, 13.4 * lourd, 0)
+		"lourd": velocity = u * 17.0 * lourd + Vector3(0, 8.0 * lourd, 0)
+		"air": velocity = u * 1.6 + Vector3(0, 5.6, 0)
+		"ecrase": velocity = u * 5.0 + Vector3(0, -40.0, 0)
+func _plane(dt: float) -> void:
+	_vol_t += dt; _cog -= dt; var g := 21.0 if velocity.y > 0 else 25.0; if _smash: g = 40.0
+	velocity.y -= g * dt; velocity.x = move_toward(velocity.x, 0, dt * 2.5); velocity.z = move_toward(velocity.z, 0, dt * 2.5); var v0 := velocity; move_and_slide(); var hv := Vector2(v0.x, v0.z).length()
+	if Engine.get_physics_frames() % 5 == 0 and v0.length() > 9: Fx.fumee(niveau, global_position + Vector3(0, 1, 0), 1, 1.1, niveau.c_poussiere, .6, .5, .2, .2, 0, .3)
+	if is_on_wall() and hv > 8.5 and _cog <= 0:
+		# contre un mur : la pierre garde la marque
+		_cog = .5; var n := get_wall_normal(); var p := global_position + Vector3(0, 1.1, 0) - n * rayon; G.son("impact_pierre", p, 4, .8); G.son(son_i, p, 1, .8); G.tremble(.4, 30); Fx.eclats(niveau, p, 12, "falaise", 8, .18, n); Fx.fumee(niveau, p, 8, 1.7, niveau.c_poussiere, 1.1, 3, .5, .2, 0, .5); CosFx.disque(niveau, p, n, 3.4, .35, Color(.95, .88, .74), 1.2); velocity = n * 4.0 + Vector3(0, 3.0, 0); pv -= 16.0; h.flash = 1.0
+		if pv <= 0: _meurt(n, "lourd"); return
+	if hv > 9.0 and _cog <= 0:
+		for x in niveau.gardes: if is_instance_valid(x) and x != self and x.etat not in ["mort", "tenu", "vol"] and x.global_position.distance_to(global_position) < 2.0: _cog = .4; x.frappe(18.0, global_position - v0 * .1, "envol"); G.arret(.04); break
+	if global_position.y < niveau.y_mort: pv = 0; change("mort"); tombe.emit(self); queue_free(); return
+	if is_on_floor() and t > .10 or _vol_t > 6.0:
+		floor_snap_length = .5; collision_mask = 1 | 2 | 4; if _smash: _smash = false; _ecrase(); pv -= 14.0
+		else: G.son("atterrissage", global_position, -2, 1.1); Fx.fumee(niveau, global_position, 7, 1.6, niveau.c_poussiere, .9, 3, .5, .15, 0, .42)
+		if pv <= 0: _meurt(Vector3.ZERO, "leger"); return
+		change("terre"); t = .45; _releve = false; velocity = Vector3.ZERO; h.couche(.10)
+func _ecrase() -> void:
+	var p := global_position; G.son("onde_choc", p, 2, .9); G.son("impact_pierre", p, 3, .7); G.tremble(.7, 80); Fx.onde(niveau, p, 6, Color(.95, .88, .74), .45); Fx.fumee(niveau, p, 13, 2.4, niveau.c_poussiere, 1.4, 6, .9, .2, 0, .5); Fx.eclats(niveau, p, 14, "falaise", 9, .24); FxU.rose(niveau, p, 4.4, 5, 3.5)
+	for x in niveau.gardes: if is_instance_valid(x) and x != self and x.etat not in ["mort", "tenu", "vol"] and x.global_position.distance_to(p) < 4.6: x.frappe(20.0, p, "envol")
+func tiens() -> void:
+	# pris par le Rocher : plus rien ne lui appartient
+	if not eveille: eveille = true
+	change("tenu"); collision_layer = 0; collision_mask = 0; velocity = Vector3.ZERO; recul = Vector3.ZERO; h.set_p("lisere", .9); if arme: arme.visible = type == "colosse"
+func fini(v: Vector3) -> void:
+	if etat == "mort": return
+	if h.actuel in ["Transperce", "Pris"]: h.joue("Death01", .22, 1.3, true)
+	pv = 0; change("mort"); t = .55; collision_layer = 0; collision_mask = 1; velocity = v; h.set_p("c_lueur", Color(1, .72, .3) if not (self is Givre) else Color(.55, .80, 1.0)); G.son(son_m, global_position, 0); G.sv.morts = int(G.sv.get("morts", 0)) + 1; tombe.emit(self)
 func _meurt(u: Vector3, ty: String) -> void:
-	change("mort"); collision_layer = 0; collision_mask = 1; velocity = u * (6 if ty == "leger" else 14) + Vector3(0, 3 if ty != "leger" else 0, 0); h.set_p("c_lueur", Color(1, .72, .3)); h.joue("Death01", .06, 1.35, true); G.son(son_m, global_position, 0); G.sv.morts = int(G.sv.get("morts", 0)) + 1; tombe.emit(self)
+	change("mort"); collision_layer = 0; collision_mask = 1; var enl := ty in ["lourd", "envol", "air", "ecrase"]; velocity = u * (6 if ty == "leger" else 14) + Vector3(0, 3 if ty != "leger" else 0, 0)
+	if enl: velocity = u * (13.0 if ty == "lourd" else 5.0) + Vector3(0, {"lourd": 7.0, "envol": 11.0, "air": 5.0, "ecrase": -34.0}[ty], 0)
+	if ty == "ecrase": _smash = true
+	h.set_p("c_lueur", Color(1, .72, .3)); h.joue("Projete" if enl else "Death01", .06, 1.35 if not enl else 1.0, true); G.son(son_m, global_position, 0); G.sv.morts = int(G.sv.get("morts", 0)) + 1; tombe.emit(self)
 func _lueurs() -> void:
 	var o := Orbe.new(); o.v = lueur_v * (2.5 if type == "colosse" else 1.0); niveau.add_child(o); o.global_position = global_position + Vector3(0, .8, 0); Fx.etincelles(niveau, global_position + Vector3(0, .6, 0), 26, Color(1, .75, .35), 5); Fx.lumiere(niveau, global_position + Vector3(0, 1, 0), Color(1, .75, .35), 3, 7, .8)
 class Javelot extends Node3D:
+	func _enter_tree() -> void: add_to_group("arretable")
 	var v := Vector3.ZERO; var niveau: Node; var source: Node; var deg := 11.0; var t := 0.0; var plante := false; var renvoye := false
 	func _ready() -> void: var m: Node3D = (load("res://assets/chars/lance.glb") as PackedScene).instantiate(); add_child(m); Mats.applique(m); m.rotation.x = -PI / 2; m.scale = Vector3.ONE * .95; top_level = true; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	func _physics_process(dt: float) -> void:

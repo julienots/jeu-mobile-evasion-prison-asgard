@@ -8,7 +8,8 @@ func _physics_process(dt: float) -> void:
 		(Callable(self, "_t_" + cur.ty)).call(dt); return
 	if N.his.occupe or N.cote.course_en or N.cote.en_cours >= 0 or N._etat != "libre" or int(G.sv.m3) < 2: return
 	t -= dt; if t > 0: return
-	t = randf_range(60, 110); var L := ["froid", "attaque", "chute", "braise", "attaque"]; L.erase(_der); var ty: String = force if force != "" else L.pick_random(); _der = ty; lance(ty)
+	t = randf_range(60, 110); var L := ["froid", "attaque", "chute", "braise", "attaque"]; if int(G.sv.m3) >= 3 and int(G.sv.urg) >= int(G.sv.get("maree", 0)) * 6 + 4: L = ["maree"]
+	L.erase(_der); var ty: String = force if force != "" else L.pick_random(); _der = ty; lance(ty)
 func reperes(R: Array, _hp: Vector3) -> void: if not cur.is_empty(): R.append({"p": cur.p + Vector3(0, 2.6, 0), "n": cur.nom, "c": ROUGE, "min": 3.0})
 func _ou(d0: float, d1: float) -> Vector3:
 	var h := N.D_.global_position; for e in 30:
@@ -24,11 +25,12 @@ func lance(ty: String) -> void:
 		"attaque":
 			cur.nom = "Le Froid est dans la rue"; N.dit("u_attaque"); for i in 4: cur.g.append(N.foule.acteur([0, 1, 2, 0][i], N.libre_pres(p + Vector3(cos(i * 1.6), 0, sin(i * 1.6)) * 2.0, .4), randf() * TAU, "peur"))
 			cur.L = N.ombres(p, ["ombre", "ombre", "ronce"] if int(G.sv.m3) < 4 else ["ombre", "ombre", "bloc", "ronce"], 7.0)
+		"maree": cur.nom = "La Marée"; cur.v = 0; cur.L = []; cur.pause = 0.0; N.dit("u_mur")
 		"chute": cur.nom = "Il glisse !"; N.dit("u_chute"); var g := N.foule.acteur(2, p, randf() * TAU, "peur"); if g: g.fixe_y = true; cur.g.append(g)
 		"braise":
 			cur.nom = "La braise"; N.dit("u_braise"); cur.o = N.feu(p + Vector3(0, 1.2, 0), .8); var r := Vector2(p.x, p.z).length(); var br := 60.0; for c in N.v.L.rues: if absf(float(c[0]) - r) < absf(br - r): br = float(c[0])
 			cur.R = br; cur.th = atan2(p.z, p.x); cur.s = [-1.0, 1.0].pick_random()
-	if ty != "attaque" and G.ui.astuce == "" or ty == "froid": G.ui.astuce_({"froid": "Reste contre eux. Ta chaleur suffit.", "chute": "Rattrape-le avant qu'il tombe.", "braise": "Touche la braise.", "attaque": ""}[ty], 3.5)
+	if ty != "attaque" and G.ui.astuce == "" or ty == "froid": G.ui.astuce_({"froid": "Reste contre eux. Ta chaleur suffit.", "chute": "Rattrape-le avant qu'il tombe.", "braise": "Touche la braise.", "attaque": "", "maree": "Trois vagues. Va les briser."}[ty], 3.5)
 func _toit() -> Vector3:
 	# un vrai toit, assez haut, pas trop loin
 	var h := N.D_.global_position; var sp := N.get_world_3d().direct_space_state; for e in 60:
@@ -50,6 +52,20 @@ func _t_froid(dt: float) -> void:
 		if Engine.get_physics_frames() % 14 == 0: Fx.fumee(N, cur.p + Vector3(0, 1, 0), 3, 1.0, Color(.9, .92, .95), 1.2, 1, .8, .6, .1, .3)
 		if cur.k >= 1.0: N.D_.h.set_lueur(1.0); _reussi("u_merci_2")
 	elif cur.t > 75: _rate("Le givre les a gardés.")
+const VAGUES := [["ombre", "ombre", "ombre", "ombre"], ["ombre", "ronce", "ombre", "ronce", "ombre"], ["bloc", "ombre", "ronce", "ombre", "bloc"]]
+func _t_maree(dt: float) -> void:
+	# le Froid revient trois fois au même endroit ; entre deux vagues, il rend du souffle
+	cur.t += dt; var d := N.D_.global_position.distance_to(cur.p)
+	if cur.v == 0 and d > 26: if cur.t > 120: _rate("La Marée s'est retirée.")
+	if cur.is_empty() or cur.v == 0 and d > 26: return
+	if NivVille.vifs(cur.L) > 0:
+		if cur.t > 260 and d > 80: for g in cur.L: if is_instance_valid(g): N.gardes.erase(g); g.queue_free()
+		if cur.t > 260 and d > 80: _rate("La Marée s'est retirée.")
+		return
+	if cur.v >= 3: cur.g = []; G.sv["maree"] = int(G.sv.get("maree", 0)) + 1; N.braises(6, cur.p + Vector3(0, 1.5, 0)); N.regard(3); G.ui.lieu("La Marée est brisée"); _reussi(); return
+	cur.pause -= dt; if cur.pause > 0 or N._etat != "libre": return
+	if cur.v > 0 and not cur.get("souf", false): cur.souf = true; cur.pause = 2.2; N.D_.souffle = minf(100, N.D_.souffle + 45); return
+	cur.souf = false; cur.v += 1; G.ui.lieu(["", "Première vague", "Deuxième vague", "Dernière vague"][cur.v]); G.son("onde_choc", cur.p, 2, .6); cur.L = N.ombres(cur.p, VAGUES[cur.v - 1], 8.0); cur.pause = 1.0
 func _t_attaque(dt: float) -> void:
 	cur.t += dt; if NivVille.vifs(cur.L) == 0: _reussi(); return
 	if cur.t > 110 and N.D_.global_position.distance_to(cur.p) > 70: for g in cur.L: if is_instance_valid(g): N.gardes.erase(g); g.queue_free()

@@ -3,14 +3,14 @@ extends Node
 signal sous_titre(t: String, duree: float)
 const VERSION := 1
 var sv := {}
-const DEF := {"version": VERSION, "etape": "film", "pos": [], "pv_max": 100.0, "force": 1.0, "eclats": 0, "souvenirs": [], "defis": [], "balises": [], "camps": [], "boss": false, "aide": 0, "film_vu": false, "intro_vue": false, "pont": 0, "temps": 0.0, "univ": 0, "vus": [], "mondes": {}, "juges": [], "pouv": [], "stade": 0, "memoires": [], "cine": "", "arrivee": true, "fin": -1, "m3": 0, "foy": [], "regard": 8.0, "braises": 0, "rangs": {}, "lant": [], "beff": [], "adieux": [], "courses": {}, "tenu": "", "fini3": false, "aide_halvar": 0, "aide_colosse": 0, "urg": 0, "chap3": false}
-var rg := {"musique": 0.8, "effets": 1.0, "vibration": true, "sensib": 1.0, "sous_titres": true, "lumiere": 1.0, "qualite": 1, "ips": 60, "gaucher": false, "flou": true, "palier": 0}
+const DEF := {"version": VERSION, "etape": "film", "pos": [], "pv_max": 100.0, "force": 1.0, "eclats": 0, "souvenirs": [], "defis": [], "balises": [], "camps": [], "boss": false, "aide": 0, "film_vu": false, "intro_vue": false, "pont": 0, "temps": 0.0, "univ": 0, "vus": [], "mondes": {}, "juges": [], "pouv": [], "stade": 0, "memoires": [], "cine": "", "arrivee": true, "fin": -1, "m3": 0, "foy": [], "regard": 8.0, "braises": 0, "rangs": {}, "lant": [], "beff": [], "adieux": [], "courses": {}, "tenu": "", "fini3": false, "aide_halvar": 0, "aide_colosse": 0, "urg": 0, "chap3": false, "ult": "eruption", "ult_vus": [], "maree": 0}
+var rg := {"musique": 0.8, "effets": 1.0, "vibration": true, "sensib": 1.0, "sous_titres": true, "lumiere": 1.0, "qualite": 1, "ips": 60, "gaucher": false, "flou": true, "eclats": true, "palier": 0}
 var _cle := ""
 var heros: Node3D; var cam: Node; var ui: Node; var niveau: Node
 var _sons := {}; var _pool: Array[AudioStreamPlayer] = []; var _pool3: Array[AudioStreamPlayer3D] = []
 var _mus: Array[AudioStreamPlayer] = []; var _mi := 0; var mus_nom := ""; var _amb: AudioStreamPlayer; var _voix: AudioStreamPlayer
 var secousse := 0.0; var _arret := 0.0; var test := false
-var ralenti := 1.0
+var ralenti := 1.0; var reel := .016   # durée réelle de l'image, ralenti et arrêts sur impact déduits
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	test = "--bot" in OS.get_cmdline_user_args() or "--essai" in OS.get_cmdline_user_args()
@@ -19,6 +19,7 @@ func _ready() -> void:
 	var lim := AudioEffectHardLimiter.new(); lim.ceiling_db = -1.0; lim.pre_gain_db = -3.0; AudioServer.add_bus_effect(0, lim)
 	for b in ["Musique", "Effets"]: # la voix passe devant : musique et fracas s'effacent sous elle
 		var cp := AudioEffectCompressor.new(); cp.sidechain = "Voix"; cp.threshold = -34.0; cp.ratio = 3.0 if b == "Musique" else 2.0; cp.attack_us = 15000.0; cp.release_ms = 450.0; AudioServer.add_bus_effect(AudioServer.get_bus_index(b), cp)
+	var pb := AudioEffectLowPassFilter.new(); pb.cutoff_hz = 260.0; AudioServer.add_bus_effect(AudioServer.get_bus_index("Musique"), pb); AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("Musique"), AudioServer.get_bus_effect_count(AudioServer.get_bus_index("Musique")) - 1, false)
 	var rv := AudioEffectReverb.new(); rv.room_size = .75; rv.wet = .16; rv.dry = 1.0; rv.damping = .6; AudioServer.add_bus_effect(AudioServer.get_bus_index("Effets"), rv)
 	for i in 14: var p := AudioStreamPlayer.new(); p.bus = "Effets"; add_child(p); _pool.append(p)
 	for i in 18: var p3 := AudioStreamPlayer3D.new(); p3.bus = "Effets"; p3.unit_size = 9.0; p3.max_distance = 90.0; add_child(p3); _pool3.append(p3)
@@ -137,9 +138,13 @@ func ambiance(n: String, db := -6.0) -> void:
 func tremble(f: float, vib := 0) -> void:
 	secousse = minf(1.4, maxf(secousse, f))
 	if vib > 0 and rg.vibration: Input.vibrate_handheld(vib)
+var _ln := 0
+func lent(k: float, d: float) -> void:
+	# ralenti minuté, en temps réel : seul le dernier demandé rend la main
+	ralenti = k; _ln += 1; var n := _ln; get_tree().create_timer(d, true, false, true).timeout.connect(func() -> void: if n == _ln: ralenti = 1.0)
 func arret(s: float) -> void: _arret = maxf(_arret, s)
 func _process(d: float) -> void:
-	var reel := d / maxf(Engine.time_scale, .001)
+	reel = d / maxf(Engine.time_scale, .001)
 	secousse = maxf(0.0, secousse - reel * 1.9 * (.35 + secousse))
 	if _arret > 0.0: _arret -= reel; Engine.time_scale = .04
 	else: Engine.time_scale = ralenti

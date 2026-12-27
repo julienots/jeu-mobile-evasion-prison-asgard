@@ -128,8 +128,11 @@ func _prechauffe() -> void:
 	if not (niv is Niveau) or niv.heros == null: await get_tree().process_frame; return
 	var p: Vector3 = niv.cam.c3.global_position - niv.cam.c3.global_basis.z * 6
 	Fx.impact(niv, p, Vector3.UP); Fx.onde(niv, p); Fx.fumee(niv, p, 4); Fx.eclats(niv, p, 3); Fx.gerbe(niv, p, .5); Fx.poudre(niv, p, Vector3.UP, .5); Fx.braises(niv, p, .5, 8, .8); Fx.etincelles(niv, p, 6)
+	var fx := [FxU.plein("encre", 122), FxU.plein("arret", 118)]; for m in fx: (m.material_override as ShaderMaterial).set_shader_parameter("bruit", Fx.bruit()); niv.add_child(m)
+	FxU.arc(niv, p, p + Vector3(1, .5, 0), .1, .3); FxU.fissure(niv, niv.heros.global_position, -niv.cam.c3.global_basis.z, 9, 2, .1, .5); CosFx.disque(niv, p, Vector3.UP, 1, .2, Color.WHITE, .5); CosFx.choc(niv, p, 1, .2, Color.WHITE, 0, .5); var cm := FxU.Comete.new(); cm.a = p + Vector3(2, 3, 0); cm.b = p; cm.d = .3; niv.add_child(cm)
 	var vu := niv.get_node_or_null("vitesse") as Rendu.Vue; if vu: vu.essai = .5
 	var o: Node3D = niv.lueur(p); var n := niv
 	for k in 5: await get_tree().process_frame
+	for m in fx: if is_instance_valid(m): m.queue_free()
 	if is_instance_valid(vu): vu.essai = 0.0; vu._f = 0.0
 	if is_instance_valid(n) and is_instance_valid(o): o.queue_free()

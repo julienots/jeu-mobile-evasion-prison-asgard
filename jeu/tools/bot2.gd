@@ -61,10 +61,12 @@ func _joue(r: float, N: NivUnivers, H: Fin) -> void:
 	_bloc = _bloc + r if H.global_position.distance_to(_pp) < .3 and H.etat == "libre" else maxf(0, _bloc - r); _pp = H.global_position; if _bloc > 3.0: dis("bloqué en %s vers %s (%s)" % [H.global_position.round(), p.round(), b.k]); _bloc = 0.0; H.appuie("esquive")
 	# pouvoirs
 	if _h.is_empty() and obst == null:
-		if H.souffle >= 100 and (b.k == "juge" or en) and l < 90: H.appuie("eruption"); return
+		if H.souffle >= 100 and (b.k == "juge" or en) and l < 90: _ult(); H.appuie("eruption"); return
 		if b.k == "monde" and l < b.r + 170: _tiens("frappe", 1.0)
 		elif H.a("ombre") and H.recharge.ombre <= 0 and l < 130 and b.k == "juge": _tiens("ombre", .1)
 		elif H.a("rayon") and H.souffle > 45 and l < 150 and b.k in ["juge", "ancre"] and _g.randf() < .02: _tiens("rayon", 1.6)
 		elif H.a("main") and l < 140 and b.k != "faille" and _g.randf() < .02: _tiens("main", 1.3)
 		elif l < 120 and b.k != "faille" and _g.randf() < .10: _tiens("frappe", .06)
 	if N.juge and is_instance_valid(N.juge) and N.juge.etat == "attaque" and _g.randf() < .02 and not _h.has("frappe"): H.appuie("esquive")
+
+func _ult() -> void: G.sv.ult = Ultime.connus().pick_random(); print("  ULT ", G.sv.ult)

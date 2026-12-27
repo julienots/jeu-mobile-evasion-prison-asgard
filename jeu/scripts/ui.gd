@@ -6,7 +6,7 @@ var stick := Vector2.ZERO; var hud: Control; var montre := false; var ctx := "";
 var F: Font; var FB: Font; var FT: Font; var ic := {}; var _doigts := {}; var _sid := -1; var _so := Vector2.ZERO; var _cid := -1; var appuis := {}; var _coup := 0.0; var _coup_a := 0.0; var pv_aff := 1.0; var t := 0.0; var boss: Node = null; var boss_nom := ""; var noir: ColorRect; var bandes := 0.0; var _bandes_v := 0.0; var menu: Control = null; var marges := Vector4(28, 18, 28, 18); var usages := {}; var reperes: Array = []; var titre_lieu := ""; var _tl_t := 0.0; var passer_ok := false; var _pt := 0.0; var boutons_vus := ["frappe", "esquive", "parade", "saut"]; var astuce := ""; var _as_t := 0.0
 func _ready() -> void:
 	layer = 5; process_mode = Node.PROCESS_MODE_ALWAYS; G.ui = self; F = load("res://assets/fonts/b.ttf"); FB = load("res://assets/fonts/bb.ttf"); FT = load("res://assets/fonts/t.ttf")
-	for n in ["frappe", "esquive", "parade", "saut", "tirer", "main", "eruption", "pause", "eteindre", "cible", "rayon", "ombre", "fin", "pas"]: ic[n] = load("res://assets/ui/%s.svg" % n)
+	for n in ["frappe", "esquive", "parade", "saut", "tirer", "main", "eruption", "pause", "eteindre", "cible", "rayon", "ombre", "fin", "pas", "million", "etoiles", "arret", "montagne", "achever"]: ic[n] = load("res://assets/ui/%s.svg" % n)
 	hud = Control.new(); hud.set_anchors_preset(Control.PRESET_FULL_RECT); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(hud); hud.draw.connect(_dessine)
 	noir = ColorRect.new(); noir.color = Color.BLACK; noir.set_anchors_preset(Control.PRESET_FULL_RECT); noir.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(noir)
 	G.sous_titre.connect(func(s: String, d: float) -> void: st_txt = s; st_t = d); _marges(); get_viewport().size_changed.connect(_marges)
@@ -16,6 +16,8 @@ func _marges() -> void:
 func OS_mobile() -> bool: return DisplayServer.get_name() == "android"
 func voile_noir(a: float, b: float) -> void:
 	var tw := create_tween(); tw.tween_property(noir, "color:a", 1.0, a); tw.tween_property(noir, "color:a", 0.0, b)
+var pv_txt := ""; var _pv_t := 9.0; var roue := false; var _ru := -1; var _ru_t := 0.0; var _ru_p := Vector2.ZERO; var _ru_c := ""; var _deg := 0; var _deg_t := 9.0
+func pouvoir_nom(s: String) -> void: pv_txt = s; _pv_t = 0.0
 var _tn := 0  # seul le dernier fondu demandé agit ; les anciens finissent sans rien toucher, donc personne n'attend pour rien
 func noir_net() -> void: _tn += 1; noir.color.a = 1.0
 func fondu(a: float, d: float) -> Signal:
@@ -43,7 +45,7 @@ func actifs() -> Array:
 	if dern():
 		if G.heros.sans_pouvoir: return ["ctx"] if ctx != "" else []
 		l.append_array(["main", "rayon"])
-	if G.heros and is_instance_valid(G.heros) and G.heros.souffle >= 100: l.append("eruption")
+	if G.heros and is_instance_valid(G.heros) and (G.heros.souffle >= 100 or Ultime.connus().size() > 1): l.append("eruption")
 	return l
 func pctx() -> Vector2: return pos("ctx") if mode != "chaine" else Vector2((marges.x + 190) if G.rg.gaucher else hud.size.x - marges.z - 190, hud.size.y - marges.w - 190)
 func _input(e: InputEvent) -> void:
@@ -55,18 +57,24 @@ func _input(e: InputEvent) -> void:
 			if not montre: return
 			if p.distance_to(ppause()) < 56: ouvre_pause(); return
 			for b in actifs():
-				if p.distance_to(pctx() if b == "ctx" else pos(b)) < ray(b) + 10: _doigts[e.index] = b; _appuie(b); return
+				if p.distance_to(pctx() if b == "ctx" else pos(b)) < ray(b) + 10:
+					_doigts[e.index] = b
+					if b == "eruption" and Ultime.connus().size() > 1: _roue_debut(e.index, p)
+					else: _appuie(b)
+					return
 			var gauche := p.x < hud.size.x * .42; if G.rg.gaucher: gauche = p.x > hud.size.x * .58
 			if gauche and _sid < 0 and mode == "jeu": _sid = e.index; _so = p; stick = Vector2.ZERO
 			elif _cid < 0: _cid = e.index
 		else:
-			if _doigts.has(e.index): _relache(_doigts[e.index]); _doigts.erase(e.index)
+			if e.index == _ru: _roue_fin(); _doigts.erase(e.index)
+			elif _doigts.has(e.index): _relache(_doigts[e.index]); _doigts.erase(e.index)
 			if e.index == _sid: _sid = -1; stick = Vector2.ZERO
 			if e.index == _cid: _cid = -1
 	elif e is InputEventScreenDrag:
 		if e.index == _sid:
 			var d: Vector2 = e.position - _so; if d.length() > 92: _so = e.position - d.normalized() * 92; d = d.normalized() * 92
 			stick = d / 84.0; stick = stick.limit_length(1)
+		elif e.index == _ru: _roue_glisse(e.position)
 		elif e.index == _cid and G.cam: G.cam.tourne(e.relative)
 		elif _doigts.has(e.index) and _doigts[e.index] in ["frappe", "rayon", "main", "saut"] and G.cam and (vol() or dern() or e.relative.length() > 3): G.cam.tourne(e.relative * (.95 if vol() or dern() else .6))
 	elif e is InputEventKey and not e.echo:
@@ -83,7 +91,42 @@ func _relache(b: String) -> void:
 	appuis.erase(b)
 	if b == "ctx": ctx_relache.emit()
 	elif G.heros and is_instance_valid(G.heros): G.heros.relache(b)
+func _spectacle() -> bool: return G.heros != null and is_instance_valid(G.heros) and (G.heros.etat == "ultime" and G.heros.U.cine or G.heros.etat == "acheve" and G.heros._frappe.get("film", false))
+# ------------------------------------------------ roue des grands pouvoirs : toucher lance, garder le doigt choisit
+func _roue_debut(i: int, p: Vector2) -> void: _ru = i; _ru_t = 0.0; _ru_p = p; _ru_c = Ultime.choisi(); appuis["eruption"] = 1.0; if G.rg.vibration: Input.vibrate_handheld(8)
+func _roue_place(k: int, n: int) -> Vector2: var a := -PI / 2 + (k - (n - 1) * .5) * minf(1.02, TAU / n); return pos("eruption") + Vector2(cos(a), sin(a)) * 150.0
+func _roue_glisse(p: Vector2) -> void:
+	if not roue: if p.distance_to(_ru_p) > 34: _ru_t = 1.0
+	if not roue: return
+	var L := Ultime.connus(); var d := p - pos("eruption"); if d.length() < 46: return
+	var b := _ru_c; var bd := 9.0; for k in L.size(): var e := absf(angle_difference(d.angle(), (_roue_place(k, L.size()) - pos("eruption")).angle())); if e < bd: bd = e; b = L[k]
+	if b != _ru_c: _ru_c = b; G.son("ui_choix" if G.a_son("ui_choix") else "ui_carte", null, -6); if G.rg.vibration: Input.vibrate_handheld(6)
+func _roue_fin(lance := true) -> void:
+	var ouverte := roue; _ru = -1; roue = false; appuis.erase("eruption"); if ouverte: G.ralenti = 1.0; Ultime.choisit(_ru_c)
+	if not lance or G.heros == null or not is_instance_valid(G.heros): return
+	usages["eruption"] = int(usages.get("eruption", 0)) + 1
+	if G.heros.souffle >= 100: G.heros.appuie("eruption"); G.heros.relache("eruption")
+	elif not ouverte: astuce_("Le souffle manque. Frappe pour le remplir.", 2.0)
+func _roue_dessine() -> void:
+	var L := Ultime.connus(); var c := pos("eruption"); hud.draw_rect(Rect2(Vector2.ZERO, hud.size), Color(.02, .017, .015, .46)); _anneau(c, 150, -PI, PI, Color(IVO, .16), 2); hud.draw_circle(c, 44, Color(.02, .017, .015, .85), true, -1, true); _anneau(c, 44, -PI / 2, -PI / 2 + TAU * G.heros.souffle / 100.0, OR, 5)
+	for k in L.size():
+		var p := _roue_place(k, L.size()); var on: bool = L[k] == _ru_c; var r := 54.0 if on else 43.0; hud.draw_circle(p, r, Color(.043, .036, .031, .94) if not on else IVO, true, -1, true); _anneau(p, r, -PI, PI, IVO if on else Color(IVO, .5), 2.6); hud.draw_texture_rect(ic[_icone(L[k])], Rect2(p - Vector2(r, r) * .56, Vector2(r, r) * 1.12), false, NOIR if on else Color(IVO, .85))
+	var g := Vector2(hud.size.x * (.36 if not G.rg.gaucher else .64), hud.size.y * .44); _txt(g, _nom_ult(_ru_c), 50, IVO, F, HORIZONTAL_ALIGNMENT_CENTER, 700); _txt(g + Vector2(0, 42), str(Ultime.L[_ru_c][1]), 27, Color(IVO, .85), F, HORIZONTAL_ALIGNMENT_CENTER, 700)
+func _icone(x: String) -> String: return "fin" if x == "eruption" and vol() and "nom" in G.heros.pouv else x
+func _nom_ult(x: String) -> String: return "Ton Nom" if _icone(x) == "fin" else str(Ultime.L[x][0])
+func _rage_dessine() -> void:
+	# la rage : un mot qui grossit, et le filet qui se vide dessous
+	var H: Heros = G.heros; if vol() or H.rage < .2: _deg = 0; return
+	var n := int(H.rage); if n != _deg: _deg_t = 0.0 if n > _deg else _deg_t; _deg = n
+	var x := hud.size.x - marges.z - 100.0; var y := marges.y + 62.0; var k := 1.0 + .35 * exp(-_deg_t * 7.0); var c := IVO if n < 5 else OR; if n > 0: var s := int((30 + n * 3) * k); var w := F.get_string_size(Heros.DEGRES[n], HORIZONTAL_ALIGNMENT_LEFT, -1, s).x; _txt(Vector2(x - w, y), Heros.DEGRES[n], s, c)
+	var f := H.rage - n if n < 5 else 1.0; hud.draw_line(Vector2(x - 150, y + 16), Vector2(x, y + 16), Color(0, 0, 0, .5), 5, true); hud.draw_line(Vector2(x - 150 * f, y + 16), Vector2(x, y + 16), Color(c, .95), 3, true)
+	if H.contre > 0: _txt(Vector2(x - 58, y + 46), "Coup double", 24, IVO, F, HORIZONTAL_ALIGNMENT_CENTER, 200)
+func _marque_achever() -> void:
+	var g: Garde = G.heros.a_achever; var cm: Camera3D = G.cam.c3; var P := g.global_position + Vector3(0, 2.5 * g.ech, 0); if cm.is_position_behind(P): return
+	var q := cm.unproject_position(P); var b := sin(t * 7) * 4; for s in [-1.0, 1.0]: hud.draw_line(q + Vector2(15 * s, -13 + b), q + Vector2(0, 2 + b), Color(0, 0, 0, .7), 9, true)
+	for s in [-1.0, 1.0]: hud.draw_line(q + Vector2(15 * s, -13 + b), q + Vector2(0, 2 + b), OR, 5, true)
 func lache_tout() -> void:
+	if _ru >= 0: _roue_fin(false)
 	for i in _doigts: _relache(_doigts[i])
 	_doigts.clear(); _sid = -1; _cid = -1; stick = Vector2.ZERO; appuis.clear()
 func _toque_film() -> void:
@@ -91,8 +134,13 @@ func _toque_film() -> void:
 	if _pt > 0: _pt = 0; passe.emit()
 	else: _pt = 3.0
 func _process(d: float) -> void:
-	var r := d / maxf(Engine.time_scale, .001); t += r; _obj_t += r; _tl_t += r; st_t -= r; _pt -= r; _as_t -= r; st_a = move_toward(st_a, 1.0 if st_t > 0 else 0.0, r * 4); _coup = maxf(0, _coup - r * 1.6); _bandes_v = lerpf(_bandes_v, bandes, 1 - exp(-r * 4))
+	var r: float = G.reel; t += r; _obj_t += r; _tl_t += r; st_t -= r; _pt -= r; _as_t -= r; st_a = move_toward(st_a, 1.0 if st_t > 0 else 0.0, r * 4); _coup = maxf(0, _coup - r * 1.6); _bandes_v = lerpf(_bandes_v, bandes, 1 - exp(-r * 4))
 	if _sid < 0 and montre and not menu and DisplayServer.get_name() != "android" and not G.test: stick = Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))).limit_length(1)
+	_pv_t += r; _deg_t += r
+	if _ru >= 0:
+		_ru_t += r; if not roue and _ru_t > .28: roue = true; G.son("ui_carte", null, -4)
+		if roue: G._ln += 1; G.ralenti = .10
+		if not montre or menu or mode != "jeu": _roue_fin(false)
 	if G.heros and is_instance_valid(G.heros): pv_aff = lerpf(pv_aff, G.heros.pv / float(G.sv.pv_max), 1 - exp(-r * 6))
 	hud.queue_redraw()
 func _txt(p: Vector2, s: String, sz: int, c: Color, f: Font = null, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
@@ -102,6 +150,12 @@ func _anneau(p: Vector2, r: float, a0: float, a1: float, c: Color, w: float) -> 
 func _bouton(b: String, p: Vector2, r: float, i: String, nom: String) -> void:
 	var on := appuis.has(b); var k := .92 if on else 1.0; hud.draw_circle(p, r * k, Color(.043, .036, .031, .62 if not on else .85), true, -1, true); _anneau(p, r * k, -.95, 4.85, Color(IVO, .75 if not on else 1.0), 2.4)
 	var s := r * 1.06 * k; hud.draw_texture_rect(ic[i], Rect2(p - Vector2(s, s) / 2, Vector2(s, s)), false, Color(IVO, .92)); if int(usages.get(b, 0)) < 4 and nom != "": _txt(p + Vector2(0, r + 24), nom, 22, IVO, F, HORIZONTAL_ALIGNMENT_CENTER, 220)
+func _bouton_ult() -> void:
+	var x := Ultime.choisi(); var p := pos("eruption"); var r := ray("eruption"); var s: float = G.heros.souffle / 100.0
+	var U_: Ultime = G.heros.U; var reste := U_.arr_t / Ultime.T_ARRET if Ultime.arrete else (U_.mont_t / Ultime.T_MONT if U_.mont_t > 0 else 0.0)
+	if reste > 0: _bouton("eruption", p, r, _icone(x), ""); _anneau(p, r + 9, -PI / 2, -PI / 2 + TAU * reste, OR, 7); return
+	if s >= 1.0: _bouton("eruption", p, r, _icone(x), _nom_ult(x)); _anneau(p, r + 8 + sin(t * 4) * 3, -.95, 4.85, Color(OR, .85), 4)
+	else: hud.draw_circle(p, r * .74, Color(.043, .036, .031, .5), true, -1, true); var z := r * .78; hud.draw_texture_rect(ic[_icone(x)], Rect2(p - Vector2(z, z) / 2, Vector2(z, z)), false, Color(IVO, .42)); _anneau(p, r * .74, -PI / 2, -PI / 2 + TAU * s, Color(OR, .8), 4)
 func _bouton_vol(b: String) -> void:
 	var F_: Fin = G.heros; var p := pos(b); var r := ray(b); var nom_: bool = "nom" in F_.pouv; var pas_: bool = "pas" in F_.pouv
 	_bouton(b, p, r, {"eruption": "fin" if nom_ else "eruption", "esquive": "pas" if pas_ else "esquive"}.get(b, b), {"frappe": "Frapper", "esquive": "Le Pas" if pas_ else "Esquiver", "main": "Main Noire", "rayon": "Rayon", "ombre": "L'Ombre", "eruption": "Ton Nom" if nom_ else "Éruption"}[b])
@@ -135,23 +189,29 @@ func _dessine() -> void:
 		var ce := S / 2; for i in 14: var a := _coup_a - PI / 2 + (i - 6.5) * .05; _anneau(ce, S.y * .43 + sin(i * 2.3) * 6, a, a + .045, Color(.93, .87, .74, _coup * (1 - absf(i - 6.5) / 8)), 9)
 	if montre and not menu:
 		if mode in ["jeu", "chaine"] and G.heros and is_instance_valid(G.heros): _vitale(Vector2(marges.x + 58, marges.y + 58))
-		if mode == "jeu":
+		if mode == "jeu" and not _spectacle():
+			_reperes()
 			if _sid >= 0: _anneau(_so, 84, .3, TAU - .3, Color(IVO, .45), 2.2); c.draw_circle(_so + stick * 84, 34, Color(.043, .036, .031, .7), true, -1, true); _anneau(_so + stick * 84, 34, 0, TAU, Color(IVO, .85), 2.4)
 			else: var p := Vector2(S.x - marges.z - 150 if G.rg.gaucher else marges.x + 150, S.y - marges.w - 150); _anneau(p, 84, .3, TAU - .3, Color(IVO, .22), 2.0); _anneau(p, 30, 0, TAU, Color(IVO, .28), 2.0)
 			for b in actifs():
+				if roue and b == "eruption": continue
 				if b == "ctx": _bouton("ctx", pctx(), ray("ctx"), ctx, ctx_nom)
+				elif b == "eruption" and (not vol() or Ultime.choisi() != "eruption"): _bouton_ult()
 				elif vol(): _bouton_vol(b)
+				elif b == "frappe" and G.heros.a_achever and is_instance_valid(G.heros.a_achever): _bouton(b, pos(b), ray(b) + 5, "achever", ""); _anneau(pos(b), ray(b) + 14 + sin(t * 7) * 3, -PI, PI, OR, 5); _txt(pos(b) + Vector2(0, ray(b) + 34), "Achever", 25, OR, F, HORIZONTAL_ALIGNMENT_CENTER, 220)
 				else: _bouton(b, pos(b), ray(b), b, {"frappe": "Frapper", "esquive": "Esquiver", "parade": "Parer", "saut": "Sauter" if not dern() else "Saut, puis chute", "eruption": "Éruption", "main": "Main Noire", "rayon": "Rayon"}[b])
 				if dern(): _vis_dern()
 			if G.heros and is_instance_valid(G.heros) and G.heros.etat == "charge": _anneau(pos("frappe"), 90, -PI / 2, -PI / 2 + TAU * G.heros.charge, IVO, 7)
 			if vol(): _vis_vol()
-			_reperes()
+			_rage_dessine(); if G.heros and is_instance_valid(G.heros) and G.heros.a_achever and is_instance_valid(G.heros.a_achever): _marque_achever()
+			if roue: _roue_dessine()
 		if mode == "chaine" and ctx != "": _jauge()
 		var pp := ppause(); c.draw_circle(pp, 34, Color(.043, .036, .031, .45), true, -1, true); c.draw_texture_rect(ic.pause, Rect2(pp - Vector2(21, 21), Vector2(42, 42)), false, Color(IVO, .8))
 		if objectif != "" and mode in ["jeu", "chaine"]: var al := 1.0 if _obj_t < 7 else .72; _txt(Vector2(marges.x + 132, marges.y + 52), objectif, 25, Color(IVO, al * clampf(_obj_t * 2, 0, 1)), F)
 		if (G.sv.eclats > 0 or dern()) and mode == "jeu": _txt(Vector2(marges.x + 132, marges.y + 82), ("%d éclats" % int(G.sv.eclats)) if not dern() else "%d braises" % int(G.sv.braises), 20, Color(IVO, .65), F)
 		if boss and is_instance_valid(boss) and boss.pv > 0: var w := S.x * .40; var x0 := S.x / 2 - w / 2; var y := S.y - marges.w - 26; _txt(Vector2(S.x / 2, y - 14), boss_nom, 25, IVO, F, HORIZONTAL_ALIGNMENT_CENTER, 500); c.draw_line(Vector2(x0, y), Vector2(x0 + w, y), Color(0, 0, 0, .65), 12, true); c.draw_line(Vector2(x0, y), Vector2(x0 + w * boss.pv / boss.pvm, y), OR, 7, true); if boss.posture > 0: c.draw_line(Vector2(S.x / 2 - w * .5 * boss.posture / boss.posture_max, y + 11), Vector2(S.x / 2 + w * .5 * boss.posture / boss.posture_max, y + 11), Color(IVO, .9), 3, true)
 	if _as_t > 0 and montre and not menu and mode != "film": var a := clampf(_as_t * 2, 0, 1); _txt(Vector2(S.x / 2, S.y * .23), astuce, 28, Color(IVO, a), F, HORIZONTAL_ALIGNMENT_CENTER, S.x * .7)
+	if _pv_t < 1.9 and not menu: var a := clampf(_pv_t * 9, 0, 1) * clampf((1.9 - _pv_t) * 2.5, 0, 1); var s := int(54 + 22 * exp(-_pv_t * 9)); _txt(Vector2(S.x / 2, S.y * .86), pv_txt, s, Color(IVO, a), F, HORIZONTAL_ALIGNMENT_CENTER, S.x * .9)
 	if titre_lieu != "" and _tl_t < 5.0 and not menu: var a := clampf(_tl_t * .8, 0, 1) * clampf((5 - _tl_t) * 1.0, 0, 1); _txt(Vector2(S.x / 2, S.y * (.36 if not vol() else .80)), titre_lieu, 54, Color(IVO, a), F, HORIZONTAL_ALIGNMENT_CENTER, S.x * .9)
 	if st_a > 0 and not menu:
 		if _bandes_v > .5: _txt(Vector2(S.x / 2, S.y - S.y * .0525 + 10), st_txt, 30, Color(IVO, st_a), F, HORIZONTAL_ALIGNMENT_CENTER, S.x * .96)
@@ -228,7 +288,7 @@ func confirme(q: String, d: String, oui: String, f: Callable, g: Callable) -> vo
 func ouvre_pause() -> void:
 	if menu or not montre or mode == "film": return
 	get_tree().paused = true; G.ralenti = 1.0; G.sauve(); G.son("ui_carte"); _fond(.80); var S := hud.size; var v := _colonne(marges.x + 40, S.y * .10); v.add_child(_lab("Pause", 52)); var e := Control.new(); e.custom_minimum_size.y = 14; v.add_child(e)
-	for i in [["Reprendre", _reprend], ["Réglages", func() -> void: reglages(_rep)], ["Commandes", func() -> void: commandes(_rep)], ["Écran titre", func() -> void: ferme(); get_tree().paused = false; choix.emit("titre")]] + _plus3(): var l := Ligne.new(i[0]); if dern(): l.custom_minimum_size.y = 78; l.pressed.connect(i[1]); v.add_child(l)
+	for i in [["Reprendre", _reprend], ["Réglages", func() -> void: reglages(_rep)], ["Commandes", func() -> void: commandes(_rep)], ["Écran titre", func() -> void: ferme(); get_tree().paused = false; choix.emit("titre")]] + _plus3(): var l := Ligne.new(i[0]); l.custom_minimum_size.y = 78 if dern() else 90; l.pressed.connect(i[1]); v.add_child(l)
 	if G.niveau and G.niveau.has_method("journal"): _journal(G.niveau.journal())
 func _plus3() -> Array: return [["Carte", func() -> void: Carte3.ouvre(self, _rep)], ["Pouvoirs", func() -> void: Carte3.pouvoirs(self, _rep)]] if dern() else []
 func _journal(L: Array) -> void:
@@ -241,19 +301,19 @@ func retour() -> void:
 	if menu and get_tree().paused: G.sauve_rg(); _reprend()
 	elif montre: ouvre_pause()
 func reglages(f: Callable) -> void:
-	_fond(.90); var S := hud.size; var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 70); h.position = Vector2(marges.x + 40, S.y * .15); menu.add_child(h); var ti := _lab("Réglages", 44); ti.position = Vector2(marges.x + 40, S.y * .035); menu.add_child(ti)
-	var a := VBoxContainer.new(); a.add_theme_constant_override("separation", -2); var b := VBoxContainer.new(); b.add_theme_constant_override("separation", -2); h.add_child(a); h.add_child(b); var pc := func(x: float) -> String: return "%d %%" % int(round(x * 100))
+	_fond(.90); var S := hud.size; var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 44 if S.x > 1400 else 16); h.position = Vector2(marges.x + 40, S.y * .15); menu.add_child(h); var ti := _lab("Réglages", 44); ti.position = Vector2(marges.x + 40, S.y * .035); menu.add_child(ti)
+	var a := VBoxContainer.new(); a.add_theme_constant_override("separation", -2); var b := VBoxContainer.new(); b.add_theme_constant_override("separation", -2); var c := VBoxContainer.new(); c.add_theme_constant_override("separation", -2); h.add_child(a); h.add_child(b); h.add_child(c); var pc := func(x: float) -> String: return "%d %%" % int(round(x * 100))
 	a.add_child(Glisse.new("Musique", G.rg.musique, 0, 1, func(x: float) -> void: G.rg.musique = x; G.applique(), pc)); a.add_child(Glisse.new("Effets et voix", G.rg.effets, 0, 1, func(x: float) -> void: G.rg.effets = x; G.applique(), pc)); a.add_child(Glisse.new("Caméra", G.rg.sensib, .4, 2.2, func(x: float) -> void: G.rg.sensib = x, pc)); a.add_child(Glisse.new("Luminosité", G.rg.lumiere, .7, 1.5, func(x: float) -> void: G.rg.lumiere = x; if G.niveau and is_instance_valid(G.niveau): G.niveau.lumiere(), pc))
 	var cyc := func(nom: String, cle: String, vals: Array, noms: Array) -> void:
-		var l := Ligne.new("", 28); var maj := func() -> void: var i := vals.find(G.rg[cle] if not (G.rg[cle] is float) else int(G.rg[cle])); l.text = "%s : %s" % [nom, noms[maxi(0, i)]]
-		maj.call(); l.pressed.connect(func() -> void: var i := vals.find(G.rg[cle] if not (G.rg[cle] is float) else int(G.rg[cle])); G.rg[cle] = vals[(i + 1) % vals.size()]; maj.call(); G.applique()); b.add_child(l)
-	cyc.call("Image", "qualite", [0, 1, 2], ["Économe", "Équilibrée", "Belle"]); cyc.call("Fluidité", "ips", [30, 40, 60], ["30 images/s", "40 images/s", "60 images/s"]); cyc.call("Flou de vitesse", "flou", [true, false], ["oui", "non"]); cyc.call("Vibrations", "vibration", [true, false], ["oui", "non"]); cyc.call("Sous-titres", "sous_titres", [true, false], ["oui", "non"]); cyc.call("Main", "gaucher", [false, true], ["droitier", "gaucher"])
+		var l := Ligne.new("", 28); l.custom_minimum_size.x = 300; var maj := func() -> void: var i := vals.find(G.rg[cle] if not (G.rg[cle] is float) else int(G.rg[cle])); l.text = "%s : %s" % [nom, noms[maxi(0, i)]]
+		maj.call(); l.pressed.connect(func() -> void: var i := vals.find(G.rg[cle] if not (G.rg[cle] is float) else int(G.rg[cle])); G.rg[cle] = vals[(i + 1) % vals.size()]; maj.call(); G.applique()); (b if b.get_child_count() < 4 else c).add_child(l)
+	cyc.call("Image", "qualite", [0, 1, 2], ["Économe", "Équilibrée", "Belle"]); cyc.call("Fluidité", "ips", [30, 40, 60], ["30 images/s", "40 images/s", "60 images/s"]); cyc.call("Flou de vitesse", "flou", [true, false], ["oui", "non"]); cyc.call("Éclats d'image", "eclats", [true, false], ["oui", "non"]); cyc.call("Vibrations", "vibration", [true, false], ["oui", "non"]); cyc.call("Sous-titres", "sous_titres", [true, false], ["oui", "non"]); cyc.call("Main", "gaucher", [false, true], ["droitier", "gaucher"])
 	var r := Ligne.new("Revenir"); r.pressed.connect(func() -> void: G.sauve_rg(); G.son("ui_retour"); f.call()); r.position = Vector2(marges.x + 28, S.y - marges.w - 98); menu.add_child(r)
 func commandes(f: Callable) -> void:
 	_fond(.90); var S := hud.size; var v := _colonne(marges.x + 40, S.y * .05); v.add_theme_constant_override("separation", 9); v.add_child(_lab("Commandes", 44))
-	var V := ["Glisse à gauche : tu tombes là où tu regardes. Garde le doigt au bord et la chute s'emballe.", "Glisse à droite pour viser. Tu peux aussi viser en gardant le doigt sur un pouvoir.", "Frapper te jette sur la cible. Maintiens, puis lâche : tu traverses tout, même un monde fendu.", "La Main Noire arrache la roche tant que tu la tiens. Relâche : elle part.", "Le Rayon boit ton souffle. Détruire le remplit.", "Esquiver traverse les coups et efface les traits d'or.", "Quand l'anneau intérieur est plein, tout ce qui t'entoure tombe."]
-	var V3 := ["Glisse à gauche pour marcher, garde le doigt au bord pour courir. Glisse à droite pour regarder.", "Saute, puis garde le doigt sur Saut : tu tombes là où tu regardes. Glisse ce doigt pour viser.", "Vers le bas tu reprends de l'élan, vers le haut tu en perds.", "Touche une façade pendant la chute : tu cours dessus. Lâche pour t'en arracher.", "Plus tu tombes vite, plus le cratère est large.", "Main Noire : garde le doigt, les pierres se lèvent. Lâche, elles partent.", "Rayon : il boit ton souffle, tes coups le remplissent.", "Parer au dernier moment brise l'ennemi."]
-	for s in V if vol() else V3 if dern() else ["Glisse à gauche pour marcher, garde le doigt au bord pour courir.", "Glisse à droite pour tourner la caméra.", "Frapper : trois coups qui s'enchaînent. Maintiens, puis lâche : le sol s'ouvre.", "Frapper en l'air : tu tombes comme un rocher.", "Parer au dernier moment : l'ennemi est brisé et le temps ralentit.", "Esquiver traverse les coups. L'éclat d'or prévient qu'un coup part.", "Quand l'anneau intérieur est plein, l'Éruption balaie tout autour de toi."]: var l := _lab(s, 27, F, Color(IVO, .88)); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = S.x - marges.x - marges.z - 100; v.add_child(l)
+	var V := ["Glisse à gauche : tu tombes là où tu regardes. Garde le doigt au bord et la chute s'emballe.", "Glisse à droite pour viser. Tu peux aussi viser en gardant le doigt sur un pouvoir.", "Frapper te jette sur la cible. Maintiens, puis lâche : tu traverses tout, même un monde fendu.", "La Main Noire arrache la roche tant que tu la tiens. Relâche : elle part.", "Le Rayon boit ton souffle. Détruire le remplit.", "Esquiver traverse les coups et efface les traits d'or.", "Quand l'anneau intérieur est plein, touche le grand pouvoir pour le lancer. Garde le doigt dessus pour en changer."]
+	var V3 := ["Glisse à gauche pour marcher, garde le doigt au bord pour courir. Glisse à droite pour regarder.", "Saute, puis garde le doigt sur Saut : tu tombes là où tu regardes. Glisse ce doigt pour viser.", "Vers le bas tu reprends de l'élan, vers le haut tu en perds.", "Touche une façade pendant la chute : tu cours dessus. Lâche pour t'en arracher.", "Plus tu tombes vite, plus le cratère est large.", "Main Noire : garde le doigt, les pierres se lèvent. Lâche, elles partent.", "Rayon : il boit ton souffle, tes coups le remplissent.", "Le quatrième coup envoie l'ennemi en l'air : frappe encore, tu le suis. Brisé ou presque mort, tu peux l'achever.", "Grand pouvoir : touche pour lancer, garde le doigt pour choisir."]
+	for s in V if vol() else V3 if dern() else ["Glisse à gauche pour marcher, garde le doigt au bord pour courir.", "Glisse à droite pour tourner la caméra.", "Frapper : quatre coups. Le dernier l'envoie en l'air ; frappe encore et tu le suis. Maintiens, puis lâche : le sol s'ouvre.", "Ennemi brisé ou presque mort : Frapper devient Achever.", "Frapper en l'air : tu tombes comme un rocher.", "Parer au dernier moment brise l'ennemi. Esquiver au dernier moment double ton coup suivant.", "Varie tes coups : la rage monte, et ta force avec elle.", "Anneau intérieur plein : touche le grand pouvoir pour le lancer. Garde le doigt dessus pour en changer."]: var l := _lab(s, 27, F, Color(IVO, .88)); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = S.x - marges.x - marges.z - 100; v.add_child(l)
 	var r := Ligne.new("Revenir"); r.pressed.connect(func() -> void: G.son("ui_retour"); f.call()); r.position = Vector2(marges.x + 28, S.y - marges.w - 98); menu.add_child(r)
 func credits(f: Callable) -> void:
 	_fond(.92); var S := hud.size; var v := _colonne(marges.x + 40, S.y * .06); v.add_theme_constant_override("separation", 8); v.add_child(_lab("Crédits", 44))

@@ -20,7 +20,9 @@ func _init(n: String, echelle := 1.0) -> void:
 	mat = _mat(n); mi.material_override = mat; mi.extra_cull_margin = 2.0
 	if n == "heros": _vraie()
 	vie = Vie.new(self); sk.add_child(vie)
-	if lib == null: lib = load("res://assets/chars/anims.res")
+	if lib == null:
+		lib = load("res://assets/chars/anims.res"); var g: AnimationLibrary = load("res://assets/chars/gestes.res")
+		for a in g.get_animation_list(): if not lib.has_animation(a): lib.add_animation(a, g.get_animation(a))
 	ap = AnimationPlayer.new(); sc.add_child(ap); ap.root_node = NodePath(".."); ap.add_animation_library("", lib); ap.playback_default_blend_time = 0.22
 func _vraie() -> void:
 	mat.set_shader_parameter("pierre", 1.0); mat.set_shader_parameter("plaques", load("res://assets/chars/heros_p.png"))
@@ -100,6 +102,7 @@ func joue(a: String, fondu := 0.22, vit := 1.0, force := false) -> float:
 	if a == actuel and not force: ap.speed_scale = vit; return 0.0
 	if force and a == actuel: ap.stop(true)
 	actuel = a; ap.speed_scale = vit; ap.play(a, fondu); return ap.get_animation(a).length / maxf(vit, .01)
+func couche(fondu := .12) -> void: actuel = "Couche"; ap.speed_scale = 1.0; ap.play("LayToIdle", fondu, .0001)   # étendu au sol : la vitesse propre est nulle, le fondu avance quand même
 func temps() -> float: return ap.current_animation_position if ap.is_playing() else 99.0
 func prog() -> float: return ap.current_animation_position / maxf(ap.current_animation_length, .001) if ap.is_playing() else 1.0
 func attache(os: String) -> BoneAttachment3D: var b := BoneAttachment3D.new(); b.bone_name = os; sk.add_child(b); return b

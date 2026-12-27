@@ -79,6 +79,17 @@ func _eteint(b: Dictionary) -> void:
 	await attend(.6); if not vivant: return
 	b.f.queue_free(); b.eteinte = true; G.sv.balises.append(b.i); heros.h.set_lueur(3); create_tween().tween_method(heros.h.set_lueur, 3.0, 1.0, 1.5); G.son("cloche_grave", null, 2, .7); G.ui.lieu(b.nom + " s'est tue"); _gagne(5); heros.pv = float(G.sv.pv_max); await attend(1.8); G.ui.bandes = 0; cam.place(heros.rotation.y); cam.rends(1.0); heros.libere(); _etat = "libre"; G.musique("mus_ile", 3); G.sauve(); G.son("sauvegarde", null, -5); _objectif()
 	if G.sv.balises.size() >= 3: _ouvre_arene()
+	await attend(2.0); if vivant and _etat == "libre": _represailles(b.p)
+func _represailles(p: Vector3) -> void:
+	# les juges répondent : une escouade arrive pendant qu'il a de quoi l'accueillir
+	var n: int = G.sv.balises.size(); var L_: Array = [["lance", "lance", "bouclier", "lance"], ["lance", "bouclier", "lance", "lanceur", "lance"], ["colosse", "lance", "bouclier", "lance", "lanceur", "lance"]][clampi(n, 1, 3) - 1]; var hp := heros.global_position; var u := p - hp; u.y = 0; u = u.normalized() if u.length() > 1 else Vector3.FORWARD; G.son("corne_drakkar" if G.a_son("corne_drakkar") else "cloche_moyenne", p, 6)
+	for i in L_.size():
+		var q := Vector3.INF
+		for e in 14: var a: float = i * TAU / L_.size() + e * .45; var x := sol(hp + Vector3(cos(a), 0, sin(a)) * (11.0 + e * .4)); if absf(x.y - hp.y) < 2.2 and _voie(hp, x): q = x; break
+		if q == Vector3.INF: continue
+		var g := Garde.cree(L_[i], q + Vector3(0, .1, 0), atan2(q.x - hp.x, q.z - hp.z), self); gardes.append(g); g.tombe.connect(_tombe_repr); g.eveille = true; g.change("approche"); CosFx.eclair(self, q + Vector3(0, 2, 0), 5, Color(1, .82, .45), .5, 1.0); Fx.fumee(self, q, 8, 2.0, c_poussiere, 1.2, 3, 1.0, .2, 0, .4); await attend(.22); if not vivant: return
+func _tombe_repr(g: Node) -> void: gardes.erase(g); _gagne(1)
+func _voie(a: Vector3, b: Vector3) -> bool: var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a + Vector3(0, 1.4, 0), b + Vector3(0, 1.4, 0), 1)); return r.is_empty()
 func _gagne(n: int) -> void:
 	var a := int(G.sv.eclats); G.sv.eclats = a + n
 	for s in [8, 18, 30, 45]: if a < s and a + n >= s: G.sv.pv_max = float(G.sv.pv_max) + 15; G.sv.force = float(G.sv.force) + .12; heros.pv = float(G.sv.pv_max); G.ui.astuce_("Ta lueur grandit : plus de vie, plus de force.", 4.5); G.son("ui_valide", null, 0); heros.h.set_lueur(3); create_tween().tween_method(heros.h.set_lueur, 3.0, 1.0, 1.5)

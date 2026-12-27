@@ -74,7 +74,7 @@ func _cible(N: NivVille, H: Dernier) -> Dictionary:
 			if A._pistes.size() < 5: return {}
 			dis("courses : %s" % G.sv.courses); get_tree().quit()
 		"urgences":
-			if N.urg.cur.is_empty(): N.urg.t = minf(N.urg.t, 1.0); N.urg.force = ["froid", "attaque", "chute", "braise"][_k % 4]
+			if N.urg.cur.is_empty(): N.urg.t = minf(N.urg.t, 1.0); N.urg.force = ["maree", "attaque", "chute", "maree", "froid"][_k % 5]
 			if not N.urg.cur.is_empty(): if _der != N.urg.cur.ty: _der = N.urg.cur.ty; _k += 1; dis("urgence %s à %.0f m   (gardées %d, regard %.0f)" % [_der, H.global_position.distance_to(N.urg.cur.p), int(G.sv.urg), float(G.sv.regard)])
 			return {} if N.urg.cur.is_empty() else {"p": N.urg.cur.p, "n": N.urg.cur.ty, "colle": true}
 		"lanternes":
@@ -98,7 +98,7 @@ func _combat(N: NivVille, H: Dernier, e: Node3D, r: float) -> void:
 		var k: int = g.get_instance_id(); if g.t < r * 1.5 or not _vu.has(k): _vu[k] = [randf() < hab, g._prep + randf_range(-.13, .14)]
 		if _vu[k][0] and g.t > _vu[k][1]: _vu[k][0] = false; var c := Basis(Vector3.UP, -G.cam.lacet) * u.cross(Vector3.UP); ui.stick = Vector2(c.x, c.z); H.appuie("esquive"); return
 	for o in N.get_children(): if o is Sonneur.Onde and not o.fait and not _vu.has(o.get_instance_id()): var z: float = Vector2(o.global_position.x - H.global_position.x, o.global_position.z - H.global_position.z).length() - o.r; if z < 3.2 and z > 0: _vu[o.get_instance_id()] = [false, 0]; if randf() < hab + .15: H.appuie("saut"); H.relache("saut")
-	if H.souffle >= 100 and l < 7 and _ta < 0: H.appuie("eruption"); _ta = .5
+	if H.souffle >= 100 and l < 7 and _ta < 0: G.sv.ult = Ultime.connus().pick_random(); print("  ULT ", G.sv.ult); H.appuie("eruption"); _ta = .5
 	elif l < 3.3 and _ta < 0: _ta = randf_range(.28, .48); H.appuie("frappe"); H.relache("frappe")
 	elif l > 9 and _ta < 0 and _h.is_empty(): _ta = 1.8; _h["main"] = .9; H.appuie("main")
 func _va(N: NivVille, H: Dernier, c: Dictionary, r: float) -> void:

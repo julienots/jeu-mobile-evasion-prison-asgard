@@ -57,7 +57,7 @@ func _physics_process(dt: float) -> void:
 		"rayon": _rayonne(dt)
 	_main(dt); _apres(dt); if etat in ["chute", "mur"]: h.ik.pieds = false; h.ik.w_regard = 0.0
 func _extra(dt: float) -> void:
-	var air := not is_on_floor() and _sol_t > .12
+	var air := not is_on_floor() and _sol_t > .12; if U.geant(): return
 	if air and tient.has("saut") and elan > .06 and _libre_t > 0 and (velocity.y < 7.5 or _sol_t > .22): _debut_chute(); return
 	if air and _file == "esquive" and pas_air <= 0: _file = ""; _pas_air(); return
 	if _file == "rayon":
@@ -94,13 +94,15 @@ func _pas_air() -> void:
 	pas_air = 1.0 - .15 * rang("elan"); var u := _but_chute(); if G.ui.stick.length() > .3: u = (Basis.from_euler(Vector3(G.cam.tangage + .1, G.cam.lacet, 0)) * Vector3(G.ui.stick.x, 0, G.ui.stick.y)).normalized()
 	CosFx.fumee_noire(niveau, centre(), 9, 1.8, .7, 4, .7); G.son("ruee", null, 0, .85); G.son("bang", null, -12, 1.4); G.tremble(.25, 25); invuln = .35; velocity = u * 46.0; _vh = Vector3(velocity.x, 0, velocity.z); if etat != "chute" and tient.has("saut"): _debut_chute()
 	velocity = u * 46.0; CosFx.disque(niveau, centre(), u, 7, .4, Color(.95, .88, .74), 1.2)
-	for g in get_tree().get_nodes_in_group("frappable"): if g.etat != "mort" and Geometry3D.get_closest_point_to_segment(g.global_position + Vector3(0, 1.4, 0), centre(), centre() + u * 12).distance_to(g.global_position + Vector3(0, 1.4, 0)) < g.rayon + 2.4: g.frappe(COUPS_AIR * float(G.sv.force), centre() - u * 2, "fort"); souffle = minf(100, souffle + 5)
+	for g in get_tree().get_nodes_in_group("frappable"): if g.etat != "mort" and Geometry3D.get_closest_point_to_segment(g.global_position + Vector3(0, 1.4, 0), centre(), centre() + u * 12).distance_to(g.global_position + Vector3(0, 1.4, 0)) < g.rayon + 2.4: g.frappe(COUPS_AIR * force(), centre() - u * 2, "fort"); souffle = minf(100, souffle + 5)
 func _atterrit(v: Vector3) -> void:
 	var f := clampf((-v.y - 9.0) / 28.0, 0, 1); _fin_chute(); _sol_t = 0; vol.poids = .4; floor_snap_length = .55; _vh = Vector3(v.x, 0, v.z).limit_length(12); velocity = _vh
 	if f < .22: G.son("atterrissage", global_position, -3); Fx.fumee(niveau, global_position, 8, 1.6, niveau.c_poussiere, .9, 3, .6, .15, 0, .4); h.joue("Jump_Land", .06, 1.5, true); change("atterri"); return
 	# cratère
 	var r := 3.4 + 4.2 * f + .8 * rang("cratere"); var p := global_position; change("eruption"); _frappe = {"type": "sol", "c": f, "air": true}; _porte = true; t = 0.05; h.joue("NinjaJump_Land", .04, 1.25, true); h.ap.seek(.12)
-	_zone(p, r, (18 + 30 * f) * float(G.sv.force) * (1.0 + .25 * rang("cratere")), "lourd"); G.son("cratere" if G.a_son("cratere") else "onde_choc", p, 2); G.tremble(.4 + .55 * f, 60 + int(80 * f)); G.arret(.05); Fx.onde(niveau, p, r * 1.6, Color(.95, .88, .74), .5); Fx.fumee(niveau, p, 16, 2.6, niveau.c_poussiere, 1.6, 8, 1.2, .2, 0, .5); Fx.eclats(niveau, p, 18, "falaise", 9, .26); if niveau.has_method("cratere"): niveau.cratere(p, r)
+	_zone(p, r, (18 + 30 * f) * force() * (1.0 + .25 * rang("cratere")), "envol"); if f > .6: FxU.rose(niveau, p, r * 1.3, 5, 4.0)
+	if f > .6: FxU.gerbe_arcs(niveau, p, r * 1.4, 7, .16, .36); G.cam.pousse = 10.0
+	G.son("cratere" if G.a_son("cratere") else "onde_choc", p, 2); G.tremble(.4 + .55 * f, 60 + int(80 * f)); G.arret(.05); Fx.onde(niveau, p, r * 1.6, Color(.95, .88, .74), .5); Fx.fumee(niveau, p, 16, 2.6, niveau.c_poussiere, 1.6, 8, 1.2, .2, 0, .5); Fx.eclats(niveau, p, 18, "falaise", 9, .26); if niveau.has_method("cratere"): niveau.cratere(p, r)
 # ------------------------------------------------ course sur les murs
 func _prend_mur(n: Vector3, v: Vector3) -> void:
 	change("mur"); _mur_n = n; _mur_t = 0.0; elan = maxf(elan, .30 if _prise else elan); _prise = false; var w := v - n * v.dot(n); if w.length() < 6: w = (Vector3.UP - n * n.y) * 10; _mur_v = w.limit_length(24); h.joue("Sprint_Loop", .12, 1.2); G.son("atterrissage", global_position, -5, 1.2); G.tremble(.2, 20); Fx.fumee(niveau, centre() - n * .6, 5, 1.1, niveau.c_poussiere, .7, 2, .4, .1, 0, .4)
@@ -156,7 +158,7 @@ func _rayonne(dt: float) -> void:
 	var a := (but - o).normalized(); var r := sp.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + a * L, 1)); var fin: Vector3 = r.position if r else o + a * L
 	_dessine(o, fin, 1.0 + .15 * sin(t * 47) + .15 * rang("rayon")); _lf.global_position = fin - a; _lf.light_energy = 4.0; G.tremble(.14)
 	if Engine.get_physics_frames() % 6 == 0:
-		for g in get_tree().get_nodes_in_group("frappable"): var q: Vector3 = g.global_position + Vector3(0, 1.5, 0); if g.etat != "mort" and Geometry3D.get_closest_point_to_segment(q, o, fin).distance_to(q) < g.rayon + 1.2: g.frappe((7.0 + 2.5 * rang("rayon")) * float(G.sv.force), o, "leger")
+		for g in get_tree().get_nodes_in_group("frappable"): var q: Vector3 = g.global_position + Vector3(0, 1.5, 0); if g.etat != "mort" and Geometry3D.get_closest_point_to_segment(q, o, fin).distance_to(q) < g.rayon + 1.2: g.frappe((7.0 + 2.5 * rang("rayon")) * force(), o, "leger")
 		if r: Fx.eclats(niveau, fin, 4, "basalte", 8, .14, r.normal); Fx.etincelles(niveau, fin, 5, Color(1, .85, .6), 8, r.normal); Fx.fumee(niveau, fin, 2, 1.0, Color(.05, .045, .04), .7, 2, .2, .2, 0, .6)
 	if not tient.has("rayon") or souffle <= 0 or _file in ["esquive", "saut"]: _eteint_rayon(); change("libre")
 func _dessine(a: Vector3, b: Vector3, l: float) -> void:
@@ -183,11 +185,12 @@ func _lance_rocs() -> void:
 	C.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0]); var i := 0
 	for r in L:
 		if not is_instance_valid(r.n): continue
-		var o := Jet.new(); o.n = r.n; o.niveau = niveau; o.deg = (17.0 + 4.0 * rang("main")) * float(G.sv.force); o.but = C[i % C.size()][1] if not C.is_empty() else null; o.v = u * 30.0 + Vector3(0, 2, 0); o.ret = i * .09; niveau.add_child(o); i += 1
+		var o := Jet.new(); o.n = r.n; o.niveau = niveau; o.deg = (17.0 + 4.0 * rang("main")) * force(); o.but = C[i % C.size()][1] if not C.is_empty() else null; o.v = u * 30.0 + Vector3(0, 2, 0); o.ret = i * .09; niveau.add_child(o); i += 1
 var _mt := 0.0
 func _melee(dt: float) -> void:
 	# en mêlée, la caméra monte et recule un peu : les ennemis au sol restent dans l'image
 	_mt -= dt; if _mt > 0: return
+	if U.geant(): G.cam.melee = false; G.cam.plonge = -.22; return
 	_mt = .25; var pres := false
 	for g in niveau.gardes: if is_instance_valid(g) and g.global_position.distance_to(global_position) < 13.0: pres = true; break
 	G.cam.melee = pres; G.cam.plonge = -.30 if pres else -.16

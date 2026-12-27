@@ -103,6 +103,7 @@ func _joue(w: Vector3, l: float, u: Vector3, dt: float) -> Vector3:
 	return Vector3.ZERO
 func frappe(d: float, de: Vector3, ty: String) -> bool:
 	if etat in ["mort", "fige"] or invinc: return etat != "mort"
+	if Ultime.retient(self, d, ty): return true
 	var c := centre(); var u := (c - de).normalized(); var p := c - u * rayon * .8; if etat == "brise": d *= 1.9
 	pv -= d; h.flash = .7; if ty != "rayon": Fx.impact(N, p, -u, "or", 3.4); Fx.eclats(N, p, 12, "marbre", 26, .9, -u); G.son("impact_armure", p, 8, .6)
 	if etat != "brise": posture += d * (1.0 if ty != "lourd" else 1.5)

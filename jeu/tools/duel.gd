@@ -39,5 +39,5 @@ func _process(dt: float) -> void:
 		if o is Sonneur.Onde and not o.fait and not _on.has(o.get_instance_id()):
 			var e: float = Vector2(o.global_position.x - H.global_position.x, o.global_position.z - H.global_position.z).length() - o.r
 			if e < 3.2 and e > 0: _on[o.get_instance_id()] = 1; if randf() < hab + .15: H.appuie("saut")
-	if H.souffle >= 100 and l < 8 and _ta < 0: H.appuie("eruption"); _ta = .5
+	if H.souffle >= 100 and l < 8 and _ta < 0: G.sv.ult = Ultime.connus().pick_random(); H.appuie("eruption"); _ta = .5
 	elif l < 3.4 and _ta < 0: _ta = randf_range(.28, .5) * lent; H.appuie("frappe"); H.relache("frappe")

@@ -88,6 +88,7 @@ func pare() -> void: posture = minf(posture_max, posture + 55); recul = global_b
 func _brise(d := 4.2) -> void: change("brise"); t = 4.2 - d; h.sc.rotation.z = 0; h.joue("Idle_Shield_Break", .1, .5, true); h.set_p("lisere", 1.6); G.son("cloche_grave", global_position, 5, .6); G.tremble(.6, 100); Fx.onde(niveau, global_position, 7, Color(.95, .88, .74), .6); G.ui.astuce_("Il est ouvert. Frappe.", 2.5)
 func frappe(d: float, de: Vector3, ty: String) -> bool:
 	if etat in ["mort", "assis", "phase"]: return false
+	if Ultime.retient(self, d, ty): return true
 	var u := global_position - de; u.y = 0; u = u.normalized(); var p := global_position + Vector3(0, 2.3, 0) - u * rayon; if etat == "brise": d *= 1.8
 	else: posture += d * (.42 if ty != "lourd" else .8)
 	pv -= d; h.flash = .7; Fx.impact(niveau, p, -u, "or", 1.4 if ty == "leger" else 2.2); G.son("impact_armure", p, 2, .75); if ty != "leger": G.son("cloche_moyenne", p, -4, .8)
@@ -105,6 +106,7 @@ func _phase() -> void:
 func _meurt() -> void:
 	pv = 0; change("mort"); collision_layer = 0; remove_from_group("frappable"); remove_from_group("cible"); h.sc.rotation.z = 0; h.set_p("lisere", 1.4); vaincu.emit()
 class Onde extends Node3D:
+	func _enter_tree() -> void: add_to_group("arretable")
 	# onde de cloche à sauter
 	var R := 16.0; var vit := 13.0; var deg := 12.0; var r := 1.5; var niveau: Node; var m: ShaderMaterial; var m2: MeshInstance3D; var fait := false
 	func _ready() -> void:
@@ -114,6 +116,7 @@ class Onde extends Node3D:
 		if H and is_instance_valid(H) and not fait: var v := H.global_position - global_position; var hh := v.y; v.y = 0; if absf(v.length() - r) < .75 and hh < .85: fait = true; H.recoit(deg, global_position, "leger", null)
 		if r > R: queue_free()
 class ClocheChute extends Node3D:
+	func _enter_tree() -> void: add_to_group("arretable")
 	var niveau: Node; var deg := 12.0; var ret := 0.0; var t := 0.0; var b: Node3D; var o: MeshInstance3D; var fait := false
 	func _ready() -> void: o = MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2.ONE * 6.4; o.mesh = p; var m := ShaderMaterial.new(); m.shader = load("res://shaders/rayon.gdshader"); m.set_shader_parameter("mode", 1.0); m.set_shader_parameter("bruit", Fx.bruit()); m.set_shader_parameter("force", 1.6); o.material_override = m; o.cast_shadow = 0; o.position.y = .16; add_child(o); o.visible = false; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	func _process(dt: float) -> void:

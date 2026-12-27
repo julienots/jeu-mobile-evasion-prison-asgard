@@ -1,6 +1,7 @@
 class_name Ennemis
 # Ce qui défend les cieux : ailés, drakkars, ruines, lignes de lumière, graines
 class Ligne extends Node3D:
+	func _enter_tree() -> void: add_to_group("arretable")
 	# trait qui s'annonce fin, puis s'embrase. Suit l'attache si donnée.
 	var N: NivUnivers; var a := Vector3.ZERO; var b := Vector3.ZERO; var prep := .9; var dur := .5; var r := 3.0; var deg := 14.0; var t := 0.0; var suivi: Callable; var m: MeshInstance3D; var ma: ShaderMaterial; var _s := false; var coupe := true
 	func _ready() -> void: top_level = true; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; m = MeshInstance3D.new(); m.mesh = ImmediateMesh.new(); ma = CosFx.mat("faisceau", {"vide": 0.0, "c_os": Color(1, .72, .34)}); m.material_override = ma; m.cast_shadow = 0; m.custom_aabb = AABB(Vector3.ONE * -9000, Vector3.ONE * 18000); add_child(m)
@@ -16,6 +17,7 @@ class Ligne extends Node3D:
 		N.ruban(m.mesh, a, b, l); ma.set_shader_parameter("force", f); ma.set_shader_parameter("longueur", a.distance_to(b)); m.global_transform = Transform3D(Basis(), a)
 		if t > prep and t < prep + dur * .85: var H: Fin = G.heros; var c := H.centre(); if Geometry3D.get_closest_point_to_segment(c, a, b).distance_to(c) < r + 1.2 * H.taille_v: H.recoit(deg, a.lerp(b, .5) if coupe else a, "lourd", null)
 class Graine extends Node3D:
+	func _enter_tree() -> void: add_to_group("arretable")
 	# braise lente qui cherche ; se casse d'un coup
 	var N: NivUnivers; var v := Vector3.ZERO; var t := 0.0; var etat := "vif"; var rayon := 2.4; var pv := 8.0; var deg := 12.0; var vm := 48.0; var m: MeshInstance3D; var coul := Color(1, .72, .34)
 	func _ready() -> void: add_to_group("frappable"); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; m = MeshInstance3D.new(); m.mesh = CosFx.Rocs.maille(randi()); m.material_override = CosFx.mat("or_vif", {"couleur": coul, "force": 2.2}); m.scale = Vector3.ONE * 2.0; m.cast_shadow = 0; add_child(m)
@@ -73,6 +75,7 @@ class Aile extends Node3D:
 	func _fini(d: float) -> void: change("vole"); dc = d * randf_range(.7, 1.3); h.set_p("lisere", .7); N.jetons -= 1
 	func frappe(d: float, de: Vector3, ty: String) -> bool:
 		if etat == "mort": return false
+		if Ultime.retient(self, d, ty): return true
 		pv -= d; h.flash = 1.0; var u := (centre() - de).normalized(); G.son("impact_armure", centre(), 2); if ty != "rayon": Fx.impact(N, centre(), u, "or", 1.8)
 		if etat in ["tir", "lame"]: N.jetons -= 1; h.set_p("lisere", .7)
 		recul = u * {"leger": 14.0, "fort": 60.0, "rayon": 8.0}.get(ty, 80.0)
@@ -99,8 +102,9 @@ class Drakkar extends Node3D:
 		if l > 420: alerte = false
 		dc -= dt; if dc <= 0 and l < 240 and not N.calme and H.etat != "mort" and not N.cache(p, H.centre()): dc = 4.6; salve = 10; _st = 0; G.son("corne_drakkar", p, 2, 1.4)
 		if salve > 0: _st -= dt; if _st <= 0: _st = .09; salve -= 1; var o := p + tg * (salve - 5) * 3.4 + global_basis.y * 5; var cib := H.centre() + H.velocity * clampf(l / 120.0, 0, 1.2) * .7; N.traits.tire(o, ((cib - o).normalized() + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * .04).normalized() * 120, 6.0, 1.9, 4.0); if salve % 3 == 0: G.son("trait_or", o, 6, .8)
-	func frappe(d: float, de: Vector3, _ty: String) -> bool:
+	func frappe(d: float, de: Vector3, ty: String) -> bool:
 		if etat == "mort": return false
+		if Ultime.retient(self, d, ty): return true
 		pv -= d; var p := centre(); var u := (p - de).normalized(); G.son("impact_armure", p, 5, .7); Fx.impact(N, p - u * 6, -u, "or", 3.0); if pv > 0: return true
 		etat = "mort"; t = 0; remove_from_group("cible"); remove_from_group("frappable"); var L := []; for mi: MeshInstance3D in parts: L.append({"n": mi, "v": global_basis.inverse() * (u * randf_range(14, 40) + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 14), "a": Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized(), "w": randf_range(.5, 1.4)})
 		parts = L; G.son("drakkar_brise", p, 10); G.tremble(.9, 120); CosFx.eclair(N, p, 90, Color(1, .74, .36), .8, 1.4); CosFx.choc(N, p, 60, .9, Color(1, .76, .4)); CosFx.gerbe(N, p, Vector3.ZERO, Color(1, .7, .32), 70, 70, 1.8, 1.6); Fx.eclats(N, p, 30, "or", 36, 1.5); Fx.fumee(N, p, 14, 14, Color(.2, .16, .12), 2.6, 16, 8, .02, .1, .5); N.gain(20, p, 5); N.abattu("drakkar"); return true

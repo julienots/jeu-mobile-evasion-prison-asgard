@@ -24,6 +24,7 @@ func _lueurs() -> void:
 	# ce qui restait de quelqu'un
 	var o := Garde.Orbe.new(); o.v = lueur_v * (2.4 if type == "colosse" else 1.0); niveau.add_child(o); o.global_position = global_position + Vector3(0, .8, 0); Fx.eclats(niveau, global_position + Vector3(0, .8, 0), 14, "marbre", 6, .13); Fx.fumee(niveau, global_position + Vector3(0, .6, 0), 8, 1.4, Color(.75, .85, .92), 1.2, 2.4, .5, .5, .1, .5); G.son("glace_casse" if G.a_son("glace_casse") else "verre_casse", global_position, -4)
 class Pique extends Node3D:
+	func _enter_tree() -> void: add_to_group("arretable")
 	var v := Vector3.ZERO; var niveau: Node; var deg := 9.0; var t := 0.0
 	func _ready() -> void: physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var m := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 0.0; c.bottom_radius = .13; c.height = 1.1; c.radial_segments = 6; m.mesh = c; var s := StandardMaterial3D.new(); s.albedo_color = Color(.66, .82, .92); s.roughness = .1; s.emission_enabled = true; s.emission = Color(.35, .55, .7); s.emission_energy_multiplier = .8; m.material_override = s; m.rotation.x = -PI / 2; add_child(m)
 	func _physics_process(dt: float) -> void:

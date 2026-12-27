@@ -21,6 +21,6 @@ func _ready() -> void:
 			"pause": u.ferme(); u.montre = true; u.ouvre_pause()
 			"mort": get_tree().paused = false; u.mort()
 			"jeu": pass
-		for k in 5: await get_tree().process_frame
+		for k in 14: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s_%s.jpg" % [a.o, e], .9)
 	get_tree().quit()

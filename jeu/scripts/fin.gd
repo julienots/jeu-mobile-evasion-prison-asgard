@@ -41,6 +41,7 @@ func taille(k: float, duree := 0.0) -> void:
 	else: _taille(k)
 func _taille(k: float) -> void: taille_v = k; h.sc.scale = Vector3.ONE * ECH * k; aura.scale = Vector3.ONE * k
 func centre() -> Vector3: return global_position + Vector3(0, 1.75 * taille_v, 0)
+func centre_() -> Vector3: return centre()
 func a(p: String) -> bool: return p in pouv
 # ------------------------------------------------ entrées
 func appuie(b: String) -> void:
@@ -83,6 +84,7 @@ func _physics_process(dt: float) -> void:
 		"rayon": v = _rayonne(d, v, dt)
 		"ombre": v = _ombre(v, dt)
 		"nom": v = _nom(v, dt)
+		"ultime": v = U.pas(v, dt)
 		"touche":
 			v = v.lerp(Vector3.ZERO, 1 - exp(-dt * 3)); if t > .38 or (t > .15 and _file != ""): change("libre")
 		"mort": v = v.lerp(Vector3(0, -6, 0), 1 - exp(-dt * .8))
@@ -107,7 +109,7 @@ func _tombe_vers(d: Vector3, v: Vector3, dt: float) -> Vector3:
 	if tient.has("rayon") and a("rayon") and souffle > 8: _file = ""; change("rayon"); _rt = 0.0; G.son("rayon_debut", null, 0); G.tremble(.4, 40); if _ray.stream: _ray.play(); return v
 	if tient.has("rayon") and a("rayon") and _file == "rayon": _file = ""; G.ui.astuce_("Le souffle manque. Détruis pour le remplir.", 2.0)
 	if _file == "ombre" and a("ombre") and recharge.ombre <= 0: _file = ""; change("ombre"); vol.pose = "trou"; G.son("main_noire", null, 3, .7); return v
-	if _file == "eruption" and souffle >= 100: _file = ""; _lance_nom(); return v
+	if _file == "eruption" and souffle >= 100: _file = ""; U.lance(); return v
 	return v
 func _coup_vol() -> void:
 	dernier_combat = 0.0; var e := vise(75.0); cible = e if e else cible
@@ -239,13 +241,13 @@ func _corps(dt: float, v0: Vector3, d: Vector3) -> void:
 	elif sp > 5: f = v
 	if etat != "fige" and Vector2(f.x, f.z).length() > .2 * f.length() and f.length() > .1: var c0 := cap; cap = lerp_angle(cap, atan2(-f.x, -f.z), 1 - exp(-dt * (14.0 if etat in ["attaque", "rayon", "bond", "perce"] else 5.5))); vire = lerpf(vire, clampf(angle_difference(c0, cap) / dt, -3, 3), 1 - exp(-dt * 5)); rotation.y = cap
 	else: vire = lerpf(vire, 0.0, 1 - exp(-dt * 5))
-	var w := smoothstep(vm * .22, vm * .85, sp) if etat not in ["attaque", "rayon", "ombre", "nom", "charge", "touche", "fige"] else (0.0 if etat != "fige" or not chute_auto else 1.0); var l := (Basis(Vector3.UP, -cap) * v).normalized() if sp > .5 else Vector3.UP; var an := atan2(-l.z, l.y) * w; an = clampf(an, -2.7, 2.7); var bq := Quaternion(Vector3.RIGHT, -an) * Quaternion(Vector3.UP, vire * .42 * w) * Quaternion(Vector3.BACK, vire * .10 * (1 - w))
+	var w := smoothstep(vm * .22, vm * .85, sp) if etat not in ["attaque", "rayon", "ombre", "nom", "ultime", "charge", "touche", "fige"] else (0.0 if etat != "fige" or not chute_auto else 1.0); var l := (Basis(Vector3.UP, -cap) * v).normalized() if sp > .5 else Vector3.UP; var an := atan2(-l.z, l.y) * w; an = clampf(an, -2.7, 2.7); var bq := Quaternion(Vector3.RIGHT, -an) * Quaternion(Vector3.UP, vire * .42 * w) * Quaternion(Vector3.BACK, vire * .10 * (1 - w))
 	_q = _q.slerp(bq, 1.0 - exp(-dt * 7.5)).normalized(); var pi := Vector3(0, 1.72 * taille_v, 0); h.transform = Transform3D(Basis(_q), pi - Basis(_q) * pi + Vector3(0, sin(t * 1.35) * .07 * taille_v * (1 - w) * float(not pied), 0) if etat != "mort" else pi - Basis(_q) * pi)
 	if etat in ["libre", "esquive", "fige", "touche"] and not tient.has("main") and etat != "fige":
 		var fr := acc.dot(v) < -20.0 and sp > 14 and d.length() < .2
 		if vol.pose in ["plane", "file", "poing", "freine", "serre", "ouvre", "trou", "tire", "rayon"] and etat == "libre" and not (vol.pose in ["rayon", "trou", "ouvre"] and t < .4): vol.pose = "freine" if fr else ("poing" if sp > vm * 1.30 else ("file" if sp > vm * .38 else ("porte" if not rocs.is_empty() else "plane")))
 	vol.bras = lerpf(vol.bras, 0.0 if etat == "attaque" else 1.0, 1 - exp(-dt * 22)); vol.vite = 9.0 if etat != "libre" else 5.5; vol.agit = 1.0 + clampf(sp / vm, 0, 2) * .5; var ai := h.sk.global_basis.orthonormalized().inverse() * (acc * -.011); vol.inertie = ai.limit_length(1.0)
-	if not pied and etat != "attaque" and h.actuel != "NinjaJump_Idle_Loop" and etat != "mort": h.joue("NinjaJump_Idle_Loop", .18)
+	if not pied and etat not in ["attaque", "ultime"] and h.actuel != "NinjaJump_Idle_Loop" and etat != "mort": h.joue("NinjaJump_Idle_Loop", .18)
 	var ve := h.global_basis.orthonormalized().inverse() * v * -.012; ve = Vector3(-ve.x, ve.y, -ve.z) + Vector3(sin(t * 1.1) * .05, .06, .10); h.m_voile.set_shader_parameter("vent", ve.limit_length(1.05)); h.m_voile.set_shader_parameter("force", 1.0 + stade * .5 + souffle * .006)
 	anneau2.rotation.z -= dt * .35; if N and N.vitesse: N.vitesse.m.set_shader_parameter("vel", v)
 	sil.on = not sans_sil and (sp > vm * 1.2 or etat in ["perce", "esquive"]); sil.larg = .55 * taille_v; for s in silm: s.on = sp > vm * .6 or etat in ["perce", "bond", "attaque"]; s.larg = .10 * taille_v
@@ -257,16 +259,19 @@ func _process(dt: float) -> void:
 	for o in orb: o.a += o.v * dt; var y: float = (o.y + .85 + .12 * sin(t * 1.3 + o.a * 3)) * taille_v; o.n.global_position = c + Vector3(cos(o.a) * o.r, 0, sin(o.a) * o.r) * taille_v + Vector3(0, y, 0) - velocity * .012 * o.r; o.n.scale = Vector3.ONE * o.s * taille_v * (1.0 if h.visible and visible else .001); o.n.rotation += Vector3(.7, .9, .3) * dt
 # ------------------------------------------------ coups reçus
 func recoit(deg: float, de: Vector3, type := "leger", src: Node = null) -> String:
-	if etat in ["mort", "fige"] or not actif: return "esquive"
+	if etat in ["mort", "fige", "ultime"] or not actif: return "esquive"
 	if invuln > 0: return "esquive"
 	dernier_combat = 0.0; deg *= (1.0 - .05 * stade) * [1.0, 1.35, 1.5, 1.7, 1.9][clampi(N.u, 0, 4)]; pv -= deg; h.flash = 1.0; var u := (centre() - de).normalized(); G.son("impact_chair_pierre", null, -2); G.tremble(.35 if type == "leger" else .8, 40); invuln = .22 if type == "leger" else .8; G.ralenti = 1.0; Fx.eclats(N, centre(), 5, "basalte", 8, .12, u); G.ui.coup_recu(de)
 	if pv <= 0: _meurt(); return "touche"
 	if type != "leger": recul = u * 55; if etat not in ["nom", "perce"]: h.set_lueur(1.0); change("touche"); h.joue("Hit_Knockback", .05, .8, true); vol.pose = "freine"
 	return "touche"
 func _meurt() -> void:
+	if U: U.coupe()
 	pv = 0; h.visible = true; change("mort"); vol.poids = .35; h.joue("Death01", .2, .6, true); actif = false; tient.clear(); for r in rocs: if is_instance_valid(r.n): r.n.queue_free()
 	rocs.clear(); G.ralenti = .4; get_tree().create_timer(1.0, true, false, true).timeout.connect(func() -> void: G.ralenti = 1.0); mort.emit()
-func fige(_a := "", _f := .3) -> void: etat = "fige"; h.visible = true; tient.clear(); appui = false; h.set_lueur(1.0); G.ralenti = 1.0
+func fige(_a := "", _f := .3) -> void:
+	if U: U.coupe()
+	etat = "fige"; h.visible = true; tient.clear(); appui = false; h.set_lueur(1.0); G.ralenti = 1.0
 func libere() -> void: change("libre"); actif = true; chute_auto = false; vol.poids = 1.0; vol.pose = "plane"
 # ================================================ projectiles
 class Onde extends Node3D:

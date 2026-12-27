@@ -128,6 +128,7 @@ func _jette(H: Heros) -> void:
 	# le marteau du père part et revient
 	arme.visible = false; var j := Marteau.new(); j.b = self; j.niveau = niveau; niveau.add_child(j); j.global_position = _bout(); var but := H.global_position + Vector3(0, 1.3, 0); j.v = (but - j.global_position).normalized() * 25; j.loin = global_position.distance_to(but) + 6; _son("lancer", 4, .6)
 class Marteau extends Node3D:
+	func _enter_tree() -> void: add_to_group("arretable")
 	var b: Boss3; var v := Vector3.ZERO; var niveau: Node; var t := 0.0; var loin := 15.0; var par := 0.0; var retour := false; var fait := 0.0; var renv := false
 	func _ready() -> void: var m: Node3D = (load("res://assets/chars/marteau.glb") as PackedScene).instantiate(); add_child(m); Mats.applique(m); m.scale = Vector3.ONE * 1.6; m.position.y = -.9; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	func _physics_process(dt: float) -> void:
@@ -147,6 +148,7 @@ func _brise() -> void:
 	change("brise"); h.sc.rotation.z = 0; arme.visible = true; h.joue("Idle_Shield_Break", .1, .55, true); h.set_p("lisere", 1.5); _son("cloche_grave" if not glace else "glace_casse", 4, .8); G.tremble(.5, 90); Fx.onde(niveau, global_position, 6, Color(.95, .88, .74), .6); G.ui.astuce_("Il est ouvert. Frappe.", 2.2)
 func frappe(d: float, de: Vector3, ty: String) -> bool:
 	if etat in ["mort", "scene", "phase"]: return false
+	if Ultime.retient(self, d, ty): return true
 	var u := global_position - de; u.y = 0; u = u.normalized(); var p := global_position + Vector3(0, 1.2 * ech, 0) - u * rayon; if etat == "brise": d *= 1.7
 	else: posture += d * (.42 if ty != "lourd" else .8)
 	pv -= d; h.flash = .7; Fx.impact(niveau, p, -u, "or" if not glace else "marbre", 1.2 if ty == "leger" else 1.9); _son("impact_armure" if not glace else ("glace_casse" if G.a_son("glace_casse") else "verre_casse"), 1, .85)

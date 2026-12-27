@@ -52,7 +52,7 @@ func _joue(_dt: float) -> void:
 		if c == null and G.niveau is NivGeole and G.niveau.mur.etat != "mort" and l < 3.4 and Engine.get_process_frames() % 12 == 0: H.appuie("frappe"); H.relache("frappe")
 	if c == null and G.niveau is NivIle and not G.niveau.defi.is_empty() and Engine.get_process_frames() % 10 == 0: H.appuie("frappe"); H.relache("frappe")
 	if u.ctx != "" and (not droit or u.ctx_nom == "Tomber") and Engine.get_process_frames() % 30 == 0: u.ctx_appui.emit()
-	if H.souffle >= 100 and c: H.appuie("eruption")
+	if H.souffle >= 100 and c: G.sv.ult = Ultime.connus().pick_random(); print("  ULT ", G.sv.ult); H.appuie("eruption")
 	log_t -= _dt
 	if log_t < 0: log_t = 3; print("t=%.0f pos=%s pv=%.0f etat=%s gardes=%d obj=%s" % [t, H.global_position.snapped(Vector3.ONE * .1), H.pv, H.etat, G.niveau.gardes.size(), u.objectif]); if G.niveau is NivIle and G.niveau.boss and is_instance_valid(G.niveau.boss): var B: Sonneur = G.niveau.boss; print("   boss pv=%d/%d posture=%d etat=%s d=%.1f pos=%s" % [B.pv, B.pvm, B.posture, B.etat, B.global_position.distance_to(H.global_position), B.global_position.snapped(Vector3.ONE * .1)])
 

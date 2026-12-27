@@ -28,6 +28,7 @@ func _ready() -> void:
 	d = U[u]; tex_ciel = load("res://assets/tex/%s.jpg" % d.ciel); lum_ciel = d.neb; expo = d.expo; G.sv.univ = u; _ciel(); for p in G._pool3: p.unit_size = 70.0; p.max_distance = 1400.0
 	var faits := liste(G.sv.mondes.get(str(u), [])); fini = u in liste(G.sv.juges)
 	rocs = CosFx.Rocs.new(_champ_rocs(), d.roc); rocs.niv = self; add_child(rocs); traits = CosFx.Traits.new(); traits.niv = self; add_child(traits); vitesse = CosFx.Vitesse.new([140, 220, 300][int(G.rg.qualite)], d.poudre, 1.0 if not d.has("inv") else .7); add_child(vitesse)
+	var fv := Rendu.Vue.new(self); fv.name = "flou_v"; fv.v0 = 55.0; fv.v1 = 150.0; add_child(fv)
 	for i in d.mondes.size():
 		var x: Dictionary = d.mondes[i].duplicate(); x.id = i; var m: Monde = Monde.new(x, self) if x.type != "b" else Bulle.new(x, self); add_child(m); mondes.append(m); m.ouvert.connect(_ouvert); m.detruit.connect(_detruit)
 		if i in faits: m.explose(m.position + Vector3(0, 0, m.R), Vector3(.3, .1, -1).normalized(), true); continue

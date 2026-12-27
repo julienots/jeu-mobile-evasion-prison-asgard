@@ -199,6 +199,7 @@ func essai_traces() -> void:
 func essai_chaud() -> void:
 	for i in 5: v.chaleur(i, 1.0)
 func essai_nuit() -> void: _cyc = .75
+func essai_lac() -> void: heros.global_position = Vector3(-150, v.h(-150, 570) + .1, 570); heros.reset_physics_interpolation()
 func essai_cratere() -> void: await get_tree().create_timer(.4).timeout; cratere(heros.global_position - heros.global_basis.z * 7.0, 4.2)
 func essai_pas() -> void:
 	await get_tree().create_timer(.4).timeout; var o := heros.global_position; Fx.gerbe(self, o + heros.global_basis * Vector3(1.6, 0, -1.5), 1.25); Fx.poudre(self, o + heros.global_basis * Vector3(-1.6, 0, -1.5), -heros.global_basis.z, 1.2)

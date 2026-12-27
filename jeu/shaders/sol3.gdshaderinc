@@ -73,15 +73,15 @@ void fragment(){
 		if (loin < 16.0) ecl = smoothstep(0.55,1.0, na.a*(0.5+0.5*sin(dot(VIEW,vec3(61.0,47.0,53.0))+na.b*40.0)))*sn*(1.0-smoothstep(5.0,16.0,loin))*(1.0-tas*0.8);
 	}
 	// lac gelé
-	float gl = 1.0-p.a; float poli = 0.0; if (gl > 0.02){ vec3 gv = vec3(u*0.045,7.0); float ond = br(u*vec2(1.0,0.36)+2.0,0.09); vec3 ic = texture(d,gv).rgb*vec3(0.42,0.60,0.68); float tr = smoothstep(0.50,0.66,g2*0.4+ond*0.7); c = mix(c, mix(ic,vec3(0.60,0.65,0.70),tr*0.75), gl); ro = mix(ro, mix(0.10,0.8,tr), gl); nm.xy = mix(nm.xy, texture(n,gv).rg*2.0-1.0, gl*0.6); poli = gl*(1.0-tr)*0.75; }
+	float gl = 1.0-p.a; float poli = 0.0; if (gl > 0.02){ vec3 gv = vec3(u*0.045,7.0); float ond = br(u*vec2(1.0,0.36)+2.0,0.09); vec3 ic = texture(d,gv).rgb*vec3(0.22,0.35,0.40); float tr = smoothstep(0.50,0.66,g2*0.4+ond*0.7); c = mix(c, mix(ic,vec3(0.60,0.65,0.70),tr*0.75), gl); ro = mix(ro, mix(0.10,0.8,tr), gl); nm.xy = mix(nm.xy, texture(n,gv).rg*2.0-1.0, gl*0.6); poli = gl*(1.0-tr*0.92); }
 	// eau de fonte : pavé mouillé partout où la chaleur revient, flaques dans les creux
 	float hum = smoothstep(0.06,0.42,cv)*(1.0-sn)*(1.0-smoothstep(0.05,0.30,raide))*eau; float fl = 0.0;
 	if (hum > 0.01){ float cr = g2*0.36+g*0.64+(0.62-pa.r)*0.32*pm+(0.5-hn)*0.10; fl = smoothstep(0.560,0.610,cr)*hum; float rive = smoothstep(0.47,0.575,cr)*hum; c *= 1.0-0.30*hum-0.22*rive; ro = mix(ro, 0.42, hum*0.55); ro = mix(ro, 0.30, rive*0.6); c = mix(c, c*0.66+vec3(0.010,0.013,0.015), fl); ro = mix(ro, 0.13, fl); nm.xy *= 1.0-0.96*fl; }
 	vec3 em = vec3(0.55,0.62,0.70)*ecl*mix(0.9,0.45,nuit_v); float ref = max(max(fl, hum*0.20), poli);
 	if (ref > 0.02){
-		vec3 vu = normalize(CAMERA_POSITION_WORLD-wp); float F = mix(0.11, 1.0, pow(1.0-clamp(vu.y,0.0,1.0),2.5)); vec3 R = mir_c*mix(0.75,1.0,1.0-vu.y);
+		vec3 vu = normalize(CAMERA_POSITION_WORLD-wp); float F = mix(0.11+0.27*poli, 1.0, pow(1.0-clamp(vu.y,0.0,1.0),2.5)); vec3 R = mir_c*mix(0.75,1.0,1.0-vu.y);
 		float ok = mir*(1.0-smoothstep(0.12,0.45,abs(wp.y-mir_y)));
-		if (ok > 0.01){ vec4 e = mir_vp*vec4(wp.x,mir_y,wp.z,1.0); vec2 s = e.xy/max(e.w,0.01)*0.5+0.5; vec2 rid = nm.xy*0.035+vec2(texture(bruit,u*0.23+TIME*0.013).r-0.5,0.0)*0.006*fl; s += rid*(1.0+3.0*(1.0-fl)*(1.0-poli)); vec2 bd = smoothstep(vec2(0.0),vec2(0.04),s)*smoothstep(vec2(0.0),vec2(0.04),1.0-s); ok *= bd.x*bd.y*step(0.01,e.w); vec3 rm = texture(miroir, vec2(s.x,1.0-s.y)).rgb; R = mix(R, rm*(rm*(rm*0.305306+0.682171)+0.012523)*1.25, ok); }
+		if (ok > 0.01){ vec4 e = mir_vp*vec4(wp.x,mir_y,wp.z,1.0); vec2 s = e.xy/max(e.w,0.01)*0.5+0.5; vec2 rid = nm.xy*mix(0.035,0.009,poli)+vec2(texture(bruit,u*0.23+TIME*0.013).r-0.5,0.0)*0.006*fl; s += rid*(1.0+3.0*(1.0-fl)*(1.0-poli)); vec2 bd = smoothstep(vec2(0.0),vec2(0.04),s)*smoothstep(vec2(0.0),vec2(0.04),1.0-s); ok *= bd.x*bd.y*step(0.01,e.w); vec3 rm = texture(miroir, vec2(s.x,1.0-s.y)).rgb; R = mix(R, rm*(rm*(rm*0.305306+0.682171)+0.012523)*1.25, ok); }
 		em += R*F*ref + mir_c*c*fl*0.55; c *= 1.0-F*ref*0.8;
 	}
 	if (braise > 0.01) em += mix(vec3(1.0,0.20,0.03), vec3(1.0,0.72,0.36), braise)*braise*4.5*(1.0-fl);

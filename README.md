@@ -6,7 +6,7 @@ Jeu d'action en monde ouvert pour Android. Tu es la Fin : enchaîné depuis un m
 - **Chapitre II** : la chute entre les mondes, quatre univers, deux fins.
 - **Chapitre III** : Le Dernier Foyer, une ville ouverte qui vit de ta chaleur.
 
-Version jouable actuelle : 1.3.0, les trois chapitres, image refaite pour plus de réalisme.
+Version jouable actuelle : 1.4.0, les trois chapitres. Reflets dans l'eau, la glace et le marbre, rayons du soleil, lampes et cratères lumineux, flou de vitesse, nouvelles particules, et une échelle de fluidité automatique (60, 40 puis 30 images/s). Détail : `cahier-image-a26.md`, image `apercu-effets.jpg`.
 
 ![Chapitre III](apercu-chapitre-3.jpg)
 

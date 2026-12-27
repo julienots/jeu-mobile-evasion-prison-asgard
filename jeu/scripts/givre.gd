@@ -17,7 +17,7 @@ func _attaque() -> void:
 	_prep = {"Punch_Cross": .60, "Melee_Hook": .72, "Sword_Dash": .74, "OverhandThrow": .85, "Sword_Attack": 1.0}[_an]; _im = {"Punch_Cross": .20, "Melee_Hook": .24, "Sword_Dash": .32, "OverhandThrow": .37, "Sword_Attack": .38}[_an]; h.joue(_an, .16, 1.0, true); _eclat()
 func _anime(hv: Vector3, _u: Vector3) -> void:
 	var s := hv.length(); if s < .3: h.joue("Idle_Loop", .25); return
-	var a := "Walk_Loop" if s < 3.4 else "Jog_Fwd_Loop"; h.joue(a, .22, clampf(s / ((1.45 if s < 3.4 else 3.55) * ech), .6, 1.6))
+	var a := "Walk_Loop" if s < 3.4 else "Jog_Fwd_Loop"; h.joue(a, .22, clampf(s / ((1.05 if s < 3.4 else 4.4) * ech), .6, 1.6))
 func _lance(av: Vector3, l: float) -> void:
 	var j := Pique.new(); j.niveau = niveau; j.deg = deg; niveau.add_child(j); var p := h.os_monde("hand_r"); j.global_position = p; var H := G.heros as Heros; var but := H.global_position + Vector3(0, 1.6, 0) + H.velocity * clampf(l / 24.0, 0, .6) * .5; j.v = (but - p).normalized() * 24.0; G.son("fleche", p, -2, 1.3)
 func _lueurs() -> void:

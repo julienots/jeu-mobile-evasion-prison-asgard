@@ -27,7 +27,7 @@ func _physics_process(dt: float) -> void:
 		"approche":
 			_tourne(av, 6.0 if not glace else 3.5, dt); if H.etat == "mort": h.joue("Idle_Loop", .3); return
 			var bd := 3.4 if not glace else 5.2
-			if l > bd: var vit := (4.6 + phase * .7 if l < 12 else 7.5) if not glace else 3.4; v = u * vit; var lo := "Walk_Loop" if vit < 5 or glace else "Jog_Fwd_Loop"; h.joue(lo, .25); h.ap.speed_scale = clampf(vit / ((1.45 if lo == "Walk_Loop" else 3.55) * ech), .6, 1.5); _pas(dt, l)
+			if l > bd: var vit := (4.6 + phase * .7 if l < 12 else 7.5) if not glace else 3.4; v = u * vit; var lo := "Walk_Loop" if vit < 5 or glace else "Jog_Fwd_Loop"; h.joue(lo, .25); h.ap.speed_scale = clampf(vit / ((1.05 if lo == "Walk_Loop" else 4.4) * ech), .6, 1.8); _pas(dt, l)
 			else: h.joue("Sword_Idle" if not glace else "Idle_Loop", .3, .9); v = u.cross(Vector3.UP) * (1.3 if sin(t * .7) > 0 else -1.3) * float(not glace)
 			if _dc <= 0: _choisit(l)
 		"attaque": v = _joue(av, l, u, dt); saut = _an == "bond"

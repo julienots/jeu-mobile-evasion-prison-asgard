@@ -21,7 +21,7 @@ func _physics_process(dt: float) -> void:
 		"assis": pass
 		"approche":
 			_tourne(av, 4.5, dt); if H.etat == "mort": h.joue("Idle_Loop", .3); return
-			if l > 5.0: v = u * (3.6 + phase * .8); h.joue("Walk_Loop", .3, 1.0); h.ap.speed_scale = clampf(v.length() / (1.45 * ECH), .7, 1.4)
+			if l > 5.0: v = u * (3.6 + phase * .8); h.joue("Walk_Loop", .3, 1.0); h.ap.speed_scale = clampf(v.length() / (1.05 * ECH), .7, 1.9)
 			else: h.joue("Sword_Idle", .3, .8)
 			_sons_t -= dt * float(l > 5.0); if _sons_t < 0 and l > 5: _sons_t = .75; G.son("pas_pierre", global_position, 2, .55); G.tremble(.18 * clampf(1.6 - l / 22, 0, 1)); Fx.fumee(niveau, global_position, 4, 1.4, niveau.c_poussiere, .8, 2, .6, .1, 0, .35)
 			if _dc <= 0: _choisit(l)

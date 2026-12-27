@@ -75,7 +75,7 @@ func _anime(hv: Vector3, u: Vector3) -> void:
 	if type == "bouclier" and eveille: repos = "Idle_Shield_Loop"
 	elif type == "lanceur" or not eveille: repos = "Idle_Loop"
 	if s < .3: h.joue(repos, .25); return
-	var a := "Walk_Loop" if s < 3.4 else "Jog_Fwd_Loop"; var ref := (1.45 if s < 3.4 else 3.55) * ech; var sens := 1.0 if hv.dot(-global_basis.z) > -.2 else -1.0; h.joue(a, .22, sens * clampf(s / ref, .6, 1.6))
+	var a := "Walk_Loop" if s < 3.4 else "Jog_Fwd_Loop"; var ref := (1.05 if s < 3.4 else 4.4) * ech; var sens := 1.0 if hv.dot(-global_basis.z) > -.2 else -1.0; h.joue(a, .22, sens * clampf(s / ref, .6, 1.6))
 func _ronde(dt: float) -> Vector3:
 	if ronde.is_empty():
 		var b := poste - global_position; b.y = 0; if b.length() > 1.2: _tourne(b, 6, dt); return b.normalized() * 1.9

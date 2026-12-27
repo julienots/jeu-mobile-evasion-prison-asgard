@@ -1,6 +1,7 @@
 class_name Heros extends CharacterBody3D
 # Le Rocher : déplacements, combat, lueur
 signal mort
+var _gauche := false
 const ECH := 1.75
 var h: Humain; var etat := "libre"; var t := 0.0; var pv := 100.0; var souffle := 0.0; var cap := 0.0; var actif := true; var niveau: Node
 var combo := 0; var _file := ""; var _file_t := 0.0; var _touches := []; var _frappe := {}; var _porte := false; var _plein := 0.0; var _sol_t := 0.0; var _chute_v := 0.0; var invuln := 0.0; var charge := 0.0; var appui := false
@@ -81,7 +82,7 @@ func _degage(d: Vector3, p0: Vector3, dt: float) -> void:
 	if libre > 0: global_position.y += .35; reset_physics_interpolation(); return
 	global_position = sur + Vector3(0, .3, 0); reset_physics_interpolation()
 func _pose(v: float) -> void:
-	_chute_v = 0.0
+	_chute_v = 0.0; if v < -3.0: h.ik.tasse(-v)
 	if v < -9.0: G.son("atterrissage", global_position, 0.0 if v < -16 else -6.0); Fx.fumee(niveau, global_position, 7, 1.5, Color(.5, .46, .40), .9, 3.2, .5, .15, 0, .38)
 	if v < -15.0: G.tremble(.35 if v > -24 else .6, 40)
 	if v < -11.0 and etat == "libre": change("atterri"); h.joue("NinjaJump_Land" if v < -22 else "Jump_Land", .06, 1.6, true)
@@ -90,7 +91,8 @@ func _apres(dt: float) -> void:
 		_sur_t += dt
 		if _sur_t > .5 and niveau and niveau.has_method("sol_sur") and niveau.sol_sur(global_position): sur = global_position; _sur_t = 0.0
 	if niveau and not _chute and global_position.y < niveau.y_mort: _tombe()
-	var hv := Vector2(velocity.x, velocity.z).length(); h.ik.pieds = is_on_floor() and hv < .6 and etat in ["libre", "parade", "charge"]
+	var hv := Vector2(velocity.x, velocity.z).length(); h.ik.pieds = is_on_floor() and hv < 11.5 and etat in ["libre", "parade", "charge", "atterri"]; h.ik.vitesse = hv
+	var ds := dir_stick(); h.vie.w_vise = move_toward(h.vie.w_vise, 1.0 if ds.length() > .2 and etat == "libre" else 0.0, dt * 5); if ds.length() > .2: h.vie.vise = clampf(wrapf(atan2(-ds.x, -ds.z) - cap, -PI, PI) * .8, -.95, .95)
 	var vent := global_basis.inverse() * Vector3(velocity.x, velocity.y * .6, velocity.z) * -.030; vent = Vector3(-vent.x, vent.y, -vent.z).limit_length(.42); h.m_voile.set_shader_parameter("vent", vent)
 	h.m_voile.set_shader_parameter("force", 1.0 + souffle * .012)
 	h.ik.w_regard = move_toward(h.ik.w_regard, 1.0 if cible and is_instance_valid(cible) and etat in ["libre", "parade"] and cible.global_position.distance_to(global_position) < 14 else 0.0, dt * 3); if cible and is_instance_valid(cible): h.ik.regard = cible.global_position + Vector3(0, 2, 0)
@@ -127,19 +129,20 @@ func _anime(hv: float, au_sol: bool, dt: float) -> void:
 		return
 	if not au_sol: return
 	var a := "Idle_Loop"; var ref := 1.0
-	if hv > 8.2: a = "Sprint_Loop"; ref = 5.9 * ECH
-	elif hv > 3.3: a = "Jog_Fwd_Loop"; ref = 3.55 * ECH
-	elif hv > .35: a = "Walk_Loop"; ref = 1.45 * ECH
+	if hv > 8.2: a = "Sprint_Loop"; ref = 7.3 * ECH
+	elif hv > 3.3: a = "Jog_Fwd_Loop"; ref = 4.4 * ECH
+	elif hv > .35: a = "Walk_Loop"; ref = 1.05 * ECH
 	if a != h.actuel:
 		var ph := h.prog() if _loco != "" and h.actuel == _loco else 0.0; h.joue(a, .2 if a != "Idle_Loop" else .26, 1.0)
 		if a != "Idle_Loop" and ph > 0: h.ap.seek(ph * h.ap.current_animation_length)
 		_loco = a if a != "Idle_Loop" else ""
-	h.ap.speed_scale = clampf(hv / ref, .7, 1.6) if a != "Idle_Loop" else 1.0
+	h.ap.speed_scale = clampf(hv / ref, .5, 1.8) if a != "Idle_Loop" else 1.0
 	if a != "Idle_Loop":
 		var p := h.prog(); var av := fposmod(p - .08, 1.0); var ap_ := fposmod(_pas - .08, 1.0)
 		if (av >= .5 and ap_ < .5) or (av < .5 and ap_ >= .5): _pied(hv)
 		_pas = p
 func _pied(hv: float) -> void:
+	if niveau and niveau.has_method("trace"): _gauche = not _gauche; niveau.trace(global_position + global_basis.x * (-.24 if _gauche else .24), cap, _gauche, hv)
 	var s := "pierre"; if niveau and niveau.has_method("matiere"): s = niveau.matiere(global_position)
 	G.son("pas_" + s, global_position, -9.0 if hv < 3.3 else (-5.0 if hv < 8 else -1.5), .92)
 	if hv > 5: Fx.fumee(niveau, global_position, 2 if hv < 8 else 4, .9, niveau.c_poussiere, .7, 1.4, .3, .25, 0, .28)

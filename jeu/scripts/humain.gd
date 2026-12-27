@@ -5,10 +5,13 @@ var sk: Skeleton3D; var ap: AnimationPlayer; var mi: MeshInstance3D; var mat: Sh
 var actuel := ""; var nom := ""; var flash := 0.0; var ech := 1.0
 # héros : corps de pierre par-dessus la vraie forme
 var vrai: MeshInstance3D; var voile: MeshInstance3D; var m_corps: ShaderMaterial; var m_arm: ShaderMaterial; var m_voile: ShaderMaterial; var anneau: Node3D; var chute := 0.0; var mat_an: ShaderMaterial
+var etoffe: Etoffe; var _det := -1; var _mats: Array[ShaderMaterial] = []; var _ef := -1; var vie: Vie
+const MAILLE := {"heros": 13.0, "vrai": 13.0, "garde": 9.0, "givre": 9.0, "hab_1": 11.0, "hab_2": 11.0, "hab_3": 11.0, "hab_4": 11.0, "maud": 11.0, "orm": 11.0, "colosse_g": 16.0}
 func _mat(n: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/perso.gdshader")
 	for k in [["alb", "d"], ["orm", "orm"], ["nrm", "n"]]: m.set_shader_parameter(k[0], load("res://assets/chars/%s_%s.png" % [n, k[1]]))
-	return m
+	for k in ["fin_a", "fin_b"]: m.set_shader_parameter(k, load("res://assets/chars/%s.png" % k))
+	m.set_shader_parameter("maille", MAILLE.get(n, 13.0)); m.set_shader_parameter("mineral", 1.0 if n in ["vrai", "givre", "colosse_g"] else 0.0); _mats.append(m); return m
 func _init(n: String, echelle := 1.0) -> void:
 	nom = n; name = n; ech = echelle
 	sc = (load("res://assets/chars/%s.glb" % n) as PackedScene).instantiate()
@@ -16,6 +19,7 @@ func _init(n: String, echelle := 1.0) -> void:
 	sk = sc.find_children("*", "Skeleton3D", true, false)[0]; mi = sc.find_children("*", "MeshInstance3D", true, false)[0]
 	mat = _mat(n); mi.material_override = mat; mi.extra_cull_margin = 2.0
 	if n == "heros": _vraie()
+	vie = Vie.new(self); sk.add_child(vie)
 	if lib == null: lib = load("res://assets/chars/anims.res")
 	ap = AnimationPlayer.new(); sc.add_child(ap); ap.root_node = NodePath(".."); ap.add_animation_library("", lib); ap.playback_default_blend_time = 0.22
 func _vraie() -> void:
@@ -29,28 +33,28 @@ func _vraie() -> void:
 	for m in [m_corps, m_arm]: m.set_shader_parameter("brillance", 1.0); m.set_shader_parameter("lisere", .55)
 	m_arm.set_shader_parameter("brillance", .35)
 	for i in vrai.mesh.get_surface_count(): vrai.set_surface_override_material(i, m_arm if "armure" in vrai.mesh.surface_get_material(i).resource_name else m_corps)
-	m_voile = ShaderMaterial.new(); m_voile.shader = load("res://shaders/voile.gdshader"); m_voile.set_shader_parameter("bruit", load("res://assets/tex/bruit.png")); voile.material_override = m_voile
+	m_voile = ShaderMaterial.new(); m_voile.shader = load("res://shaders/voile.gdshader"); _mats.append(m_voile); for k in [["bruit", "tex/bruit"], ["alb", "chars/voile_d"], ["nrm", "chars/voile_c"], ["fin_b", "chars/fin_b"]]: m_voile.set_shader_parameter(k[0], load("res://assets/%s.png" % k[1]))
+	voile.material_override = m_voile
 	voile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	etoffe = Etoffe.new(sk, m_voile); sk.skeleton_updated.connect(_tissu)
 	anneau = _anneau(); var b := attache("spine_03"); b.add_child(anneau); anneau.position = Vector3(0, .10, -.34)
 	set_pierre(0.0); set_armure(0.0)
 func _anneau() -> Node3D:
-	# anneau brisé qui flotte derrière les épaules : onze éclats, un manque
-	var r := Node3D.new(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var g := RandomNumberGenerator.new(); g.seed = 5
+	# anneau brisé qui flotte derrière les épaules : treize éclats de basalte serti d'or, un manque
+	var r := Node3D.new(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var g := RandomNumberGenerator.new(); g.seed = 5; var S := [Vector2(-.030, .000), Vector2(-.021, .011), Vector2(-.006, .012), Vector2(.008, .012), Vector2(.040, .000), Vector2(.008, -.012), Vector2(-.006, -.012), Vector2(-.021, -.011)]; var nv := 0
 	for i in 13:
-		var a0 := .55 + i * (TAU - 1.1) / 13.0 + .03; var a1 := a0 + (TAU - 1.1) / 13.0 * g.randf_range(.62, .86); var R := .50 + g.randf_range(-.012, .012); var ns := 4; var z0 := g.randf_range(-.02, .02); var prev := []
+		var a0 := .55 + i * (TAU - 1.1) / 13.0 + .02; var a1 := a0 + (TAU - 1.1) / 13.0 * g.randf_range(.70, .92); var R := .50 + g.randf_range(-.012, .012); var ns := 7; var z0 := g.randf_range(-.02, .02); var pen := g.randf_range(-.10, .10); var gros := g.randf_range(.80, 1.12)
 		for k in ns + 1:
-			var a := lerpf(a0, a1, k / float(ns)); var w := .030 * (1.0 - .35 * absf(k / float(ns) * 2.0 - 1.0)); var dirn := Vector3(sin(a), cos(a), 0); var pts := [dirn * (R - w) + Vector3(0, 0, z0), dirn * R + Vector3(0, 0, z0 + .016), dirn * (R + w * 1.25) + Vector3(0, 0, z0), dirn * R + Vector3(0, 0, z0 - .016)]
+			var f := k / float(ns); var a := lerpf(a0, a1, f); var bout := minf(1.0, minf(f, 1.0 - f) * 4.4); var w := gros * (.46 + .54 * bout) * g.randf_range(.94, 1.05)
+			for e in 9:
+				var s: Vector2 = S[e % 8] * w; var ca := a + (g.randf_range(-.030, .030) if (k == 0 or k == ns) and e < 8 else 0.0); var d := Vector3(sin(ca), cos(ca), 0)
+				st.set_color(Color(1.0 if e % 8 in [2, 3, 5, 6] else 0.0, 1.0 - bout, g.randf(), 1)); st.set_uv(Vector2(a * 1.6, e * .11 + i * .37)); st.add_vertex(d * (R + s.x) + Vector3(0, 0, z0 + s.y + (f - .5) * pen * .3))
 			if k > 0:
-				for e in 4:
-					var A: Vector3 = prev[e]; var B: Vector3 = prev[(e + 1) % 4]; var C: Vector3 = pts[(e + 1) % 4]; var D: Vector3 = pts[e]; var c := Color(1, 1, 1) if e in [1, 2] else Color(0, 0, 0)
-					for q in [A, C, B, A, D, C]: st.set_color(c); st.add_vertex(q)
-			if k == 0 or k == ns:
-				var o := pts if k == 0 else [pts[3], pts[2], pts[1], pts[0]]
-				for q in [o[0], o[1], o[2], o[0], o[2], o[3]]: st.set_color(Color(.5, .5, .5)); st.add_vertex(q)
-			prev = pts
-	st.generate_normals(); var m := MeshInstance3D.new(); m.mesh = st.commit(); mat_an = ShaderMaterial.new(); var sh := Shader.new()
-	sh.code = "shader_type spatial; render_mode cull_disabled; uniform float a = 1.0; void fragment(){ if (a < 0.02) discard; ALBEDO = vec3(0.03,0.026,0.022); METALLIC = 0.6; ROUGHNESS = 0.35; float f = pow(1.0-abs(dot(NORMAL,VIEW)),2.0); EMISSION = vec3(0.93,0.87,0.74)*(COLOR.r*0.42+f*0.35)*a; }"
-	mat_an.shader = sh; m.material_override = mat_an; r.add_child(m); return r
+				for e in 8: var q := nv + (k - 1) * 9 + e; for x in [q, q + 1, q + 10, q, q + 10, q + 9]: st.add_index(x)
+		for k in [0, ns]:
+			for e in range(1, 7): var q := nv + int(k) * 9; for x in ([q, q + e + 1, q + e] if k == 0 else [q, q + e, q + e + 1]): st.add_index(x)
+		nv += (ns + 1) * 9
+	st.generate_normals(); st.generate_tangents(); var m := MeshInstance3D.new(); m.mesh = st.commit(); mat_an = ShaderMaterial.new(); mat_an.shader = load("res://shaders/anneau.gdshader"); mat_an.set_shader_parameter("fin_a", load("res://assets/chars/fin_a.png")); m.material_override = mat_an; r.add_child(m); return r
 func set_pierre(c: float) -> void:
 	# 0 = rocher entier ; 1 = plus une pierre sur lui
 	chute = clampf(c, 0, 1); mat.set_shader_parameter("chute", chute); mi.visible = chute < .995; vrai.visible = chute > .002
@@ -68,7 +72,13 @@ func os_monde(os: String) -> Vector3: return sk.global_transform * sk.get_bone_g
 func set_p(k: String, v: Variant) -> void:
 	mat.set_shader_parameter(k, v)
 	if vrai and k in ["flash", "poussiere"]: m_corps.set_shader_parameter(k, v); m_arm.set_shader_parameter(k, v)
+func _tissu() -> void:
+	# après l'animation et l'inverse des membres : une fois par image, seulement si l'étoffe se voit
+	var f := Engine.get_process_frames(); if f == _ef or not voile.visible: return
+	_ef = f; etoffe.pas(get_process_delta_time())
 func _process(d: float) -> void:
+	var q := int(G.rg.get("qualite", 1)); if q != _det: _det = q; for m in _mats: m.set_shader_parameter("detail", 1.0 if q > 0 else 0.0)
+	if etoffe and _ef < Engine.get_process_frames() - 1: _tissu()
 	if flash > 0.0: flash = maxf(0.0, flash - d * 5.0); set_p("flash", flash * .8)
 	if anneau and anneau.visible: anneau.rotation.z += d * .22
 func set_lueur(k: float) -> void:

@@ -83,6 +83,7 @@ func applique() -> void:
 	Engine.max_fps = int(rg.ips); var v := get_viewport(); var q := int(rg.qualite)
 	_dyn = 1.0; v.scaling_3d_scale = [.62, .8, 1.0][q]; v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][q], true)
+	v.positional_shadow_atlas_size = [1024, 2048, 4096][q]; v.positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1; v.positional_shadow_atlas_quad_1 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4
 	v.mesh_lod_threshold = [3.0, 1.6, 1.0][q]
 	if niveau and is_instance_valid(niveau) and niveau.has_method("qualite"): niveau.qualite(q)
 func a_son(n: String) -> bool: return _sons.has(n)

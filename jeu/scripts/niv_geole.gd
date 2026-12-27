@@ -6,7 +6,7 @@ func _ready() -> void:
 	Mats.pose("cellule", self); var J := Mats.json("cellule")
 	for a in J.ancrages: anneaux.append(Mats.v(a.anneau))
 	mur = Mur.new(); mur.niv = self; add_child(mur)
-	L_dome = omni(Vector3(.6, 16.0, 3), Color(1, .80, .52), 5.0, 30); var sp := SpotLight3D.new(); sp.light_color = Color(1, .82, .56); sp.light_energy = 42; sp.spot_range = 26; sp.spot_angle = 17; sp.shadow_enabled = true; sp.shadow_bias = .04; add_child(sp); sp.look_at_from_position(Vector3(.6, 19.6, 3), Vector3(0, 0, -.2), Vector3.FORWARD); lumieres.append(sp)
+	L_dome = omni(Vector3(.6, 16.0, 3), Color(1, .80, .52), 5.0, 30); var sp := SpotLight3D.new(); sp.light_color = Color(1, .82, .56); sp.light_energy = 17; sp.spot_range = 26; sp.spot_angle = 17; sp.shadow_enabled = true; sp.shadow_bias = .04; sp.shadow_blur = 1.6; sp.light_size = .25; add_child(sp); sp.look_at_from_position(Vector3(.6, 19.6, 3), Vector3(0, 0, -.2), Vector3.FORWARD); lumieres.append(sp)
 	var fr := omni(Vector3(0, 5.5, -8), Color(.62, .70, .74), 5.0, 20); lumieres.append(fr)
 	for i in 3: rai(Vector3(.6, 19.6, 2.8), 5.5, 19.5, Vector3(-.13, i * 1.05, 0), .10)
 	G.ambiance("amb_cellule", -10); poussieres(Vector3(0, 6, 0), Vector3(9, 6, 9), 90); point = int(G.sv.get("point", 0))

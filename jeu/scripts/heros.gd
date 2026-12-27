@@ -144,8 +144,10 @@ func _anime(hv: float, au_sol: bool, dt: float) -> void:
 func _pied(hv: float) -> void:
 	if niveau and niveau.has_method("trace"): _gauche = not _gauche; niveau.trace(global_position + global_basis.x * (-.24 if _gauche else .24), cap, _gauche, hv)
 	var s := "pierre"; if niveau and niveau.has_method("matiere"): s = niveau.matiere(global_position)
-	G.son("pas_" + s, global_position, -9.0 if hv < 3.3 else (-5.0 if hv < 8 else -1.5), .92)
-	if hv > 5: Fx.fumee(niveau, global_position, 2 if hv < 8 else 4, .9, niveau.c_poussiere, .7, 1.4, .3, .25, 0, .28)
+	G.son("pas_" + (s if G.a_son("pas_" + s) else "pierre"), global_position, -9.0 if hv < 3.3 else (-5.0 if hv < 8 else -1.5), .92)
+	if s == "eau": Fx.gerbe(niveau, global_position + global_basis.x * (-.24 if _gauche else .24), .7 if hv < 5 else 1.25)
+	elif s == "neige" and hv > 3.0: Fx.poudre(niveau, global_position, -global_basis.z, .6 if hv < 8 else 1.2)
+	elif hv > 5: Fx.fumee(niveau, global_position, 2 if hv < 8 else 4, .9, niveau.c_poussiere, .7, 1.4, .3, .25, 0, .28)
 	if hv > 8.2: G.tremble(.10)
 func _esquive(d: Vector3) -> void:
 	if d.length() > .15: cap = atan2(-d.x, -d.z); rotation.y = cap

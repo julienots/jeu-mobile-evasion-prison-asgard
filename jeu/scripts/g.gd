@@ -4,7 +4,8 @@ signal sous_titre(t: String, duree: float)
 const VERSION := 1
 var sv := {}
 const DEF := {"version": VERSION, "etape": "film", "pos": [], "pv_max": 100.0, "force": 1.0, "eclats": 0, "souvenirs": [], "defis": [], "balises": [], "camps": [], "boss": false, "aide": 0, "film_vu": false, "intro_vue": false, "pont": 0, "temps": 0.0, "univ": 0, "vus": [], "mondes": {}, "juges": [], "pouv": [], "stade": 0, "memoires": [], "cine": "", "arrivee": true, "fin": -1, "m3": 0, "foy": [], "regard": 8.0, "braises": 0, "rangs": {}, "lant": [], "beff": [], "adieux": [], "courses": {}, "tenu": "", "fini3": false, "aide_halvar": 0, "aide_colosse": 0, "urg": 0, "chap3": false}
-var rg := {"musique": 0.8, "effets": 1.0, "vibration": true, "sensib": 1.0, "sous_titres": true, "lumiere": 1.0, "qualite": 1, "ips": 60, "gaucher": false}
+var rg := {"musique": 0.8, "effets": 1.0, "vibration": true, "sensib": 1.0, "sous_titres": true, "lumiere": 1.0, "qualite": 1, "ips": 60, "gaucher": false, "flou": true, "palier": 0}
+var _cle := ""
 var heros: Node3D; var cam: Node; var ui: Node; var niveau: Node
 var _sons := {}; var _pool: Array[AudioStreamPlayer] = []; var _pool3: Array[AudioStreamPlayer3D] = []
 var _mus: Array[AudioStreamPlayer] = []; var _mi := 0; var mus_nom := ""; var _amb: AudioStreamPlayer; var _voix: AudioStreamPlayer
@@ -30,7 +31,7 @@ func _ready() -> void:
 		if u > 0 and n.substr(u + 1).is_valid_int() and not n.begins_with("voix"): c = n.substr(0, u)
 		if not _sons.has(c): _sons[c] = []
 		_sons[c].append("res://assets/audio/" + f)
-	charge(); applique()
+	charge(); _puce(); applique()
 func charge() -> void:
 	sv = DEF.duplicate(true)
 	for f in ["user://partie.json", "user://partie.bak"]:
@@ -64,24 +65,34 @@ func sauve() -> void:
 	d.rename("partie.tmp", "partie.json")
 func nouvelle() -> void:
 	var iv: bool = sv.intro_vue; var fv: bool = sv.film_vu; sv = DEF.duplicate(true); sv.intro_vue = iv; sv.film_vu = fv; sauve()
-func sauve_rg() -> void:
+func sauve_rg() -> void: _ecris_rg(); applique()
+func _ecris_rg() -> void:
 	var f := FileAccess.open("user://reglages.json", FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify(rg)); f.close()
-	applique()
-# résolution souple : si le téléphone ne suit pas plusieurs secondes de suite, l'image 3D perd quelques pixels, puis les effets les plus lourds
-var _dyn := 1.0; var _moy := 0.0; var _lent := 0.0; var allege := false; var palier := 0
+# Fluidité : si le téléphone ne suit pas plusieurs secondes de suite, on descend d'un palier. Du moins visible au plus visible.
+const COUPE := {"flou": 1, "contact": 3, "miroir_fin": 4, "miroir": 6, "rayons": 8}  # palier où l'effet s'arrête
+const FINESSE := [1.0, 1.0, .92, .92, .92, .84, .84, .76, .76, .70, .70]            # résolution 3D à chaque palier ; au dernier, 30 images fixes
+var palier := 0; var puce := 1.0; var _moy := 0.0; var _lent := 0.0
+func peut(e: String) -> bool: return palier < int(COUPE[e])
 func _souple(d: float) -> void:
 	if test or get_tree().paused or niveau == null or d > .4 or DisplayServer.get_name() == "headless": _lent = 0.0; return
-	_moy = lerpf(_moy, d, .04); _lent = _lent + d if _moy > 1.22 / float(rg.ips) else maxf(0.0, _lent - d * 2.0)
-	if _lent < 3.0: return
-	_lent = 0.0
-	if _dyn > .72: _dyn -= .1; get_viewport().scaling_3d_scale = [.62, .8, 1.0][int(rg.qualite)] * _dyn
-	elif not allege: allege = true; if is_instance_valid(niveau) and niveau.has_node("contact"): niveau.get_node("contact").visible = false
+	_moy = lerpf(_moy, d, .04); _lent = _lent + d if _moy > 1.22 / float(Engine.max_fps if Engine.max_fps > 0 else 60) else maxf(0.0, _lent - d * 2.0)
+	if _lent < 2.5 or palier >= FINESSE.size() - 1: return
+	_lent = 0.0; palier += 1; rg.palier = palier; _ecris_rg(); _paliers()
+func _paliers() -> void:
+	var q := int(rg.qualite); get_viewport().scaling_3d_scale = [.62, .8, 1.0][q] * puce * float(FINESSE[palier]); Engine.max_fps = 30 if palier >= FINESSE.size() - 1 else int(rg.ips)
+	if niveau and is_instance_valid(niveau) and niveau is Niveau: Rendu.contact(niveau, q)
+func _puce() -> void:
+	# réglage de départ d'après la puce graphique ; le joueur garde la main dans les réglages
+	var n := RenderingServer.get_video_adapter_name().to_lower(); var neuf := not FileAccess.file_exists("user://reglages.json"); puce = 1.0
+	for f in ["mali-g51", "mali-g52", "mali-g57", "mali-g71", "mali-g72", "adreno (tm) 5", "adreno (tm) 610", "adreno (tm) 612", "adreno (tm) 613", "adreno (tm) 616", "adreno (tm) 618", "adreno (tm) 619", "powervr"]: if f in n: puce = .9; if neuf: rg.qualite = 0
+	for f in ["mali-g68", "mali-g76", "mali-g610", "mali-g615", "adreno (tm) 642", "adreno (tm) 644", "adreno (tm) 695", "adreno (tm) 710"]: if f in n: puce = .88
 func applique() -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Musique"), linear_to_db(maxf(.0001, rg.musique)))
 	for b in ["Effets", "Voix"]: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(b), linear_to_db(maxf(.0001, rg.effets)))
-	Engine.max_fps = int(rg.ips); var v := get_viewport(); var q := int(rg.qualite)
-	_dyn = 1.0; v.scaling_3d_scale = [.62, .8, 1.0][q]; v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
+	var v := get_viewport(); var q := int(rg.qualite); var cl := "%s/%s" % [q, rg.ips]; if cl != _cle: palier = 0 if _cle != "" else clampi(int(rg.get("palier", 0)) - 2, 0, 8); _cle = cl
+	_paliers()
+	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][q], true)
 	v.positional_shadow_atlas_size = [1024, 2048, 4096][q]; v.positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1; v.positional_shadow_atlas_quad_1 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4
 	v.mesh_lod_threshold = [3.0, 1.6, 1.0][q]

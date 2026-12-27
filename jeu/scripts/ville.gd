@@ -47,6 +47,14 @@ func _plaque(pas: int) -> Mesh:
 	for j in n: for i in n: var x := clampi(i - 1, 0, c); var z := clampi(j - 1, 0, c); v.append(Vector3(x * pas * PAS, -3.0 * pas if x != i - 1 or z != j - 1 else 0.0, z * pas * PAS)); nr.append(Vector3.UP)
 	for j in n - 1: for i in n - 1: var a := j * n + i; ix.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
 	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = v; A[Mesh.ARRAY_NORMAL] = nr; A[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); return m
+var _imb: Image
+func flaque(p: Vector3) -> bool:
+	# même calcul que le sol (sol3.gdshaderinc), en plus grossier
+	if chaud(p) < .25: return false
+	if _imb == null: _imb = Fx.bruit().get_image(); if _imb.is_compressed(): _imb.decompress()
+	var l := func(u: Vector2) -> float: return _imb.get_pixel(posmod(int(u.x * _imb.get_width()), _imb.get_width()), posmod(int(u.y * _imb.get_height()), _imb.get_height())).r
+	var u := Vector2(p.x, p.z); var ur := Vector2(.799 * u.x - .602 * u.y, .602 * u.x + .799 * u.y); var g: float = clampf((l.call(u * .045) - .5) * 1.12 + .5, 0, 1); var g2: float = clampf((l.call(u * .0071) + l.call(ur * .0071 * .383 + Vector2(.31, .31)) - 1.0) * .78 + .5, 0, 1)
+	return g2 * .36 + g * .64 > .575
 func cratere(p: Vector3, r: float) -> void:
 	_crat.push_front(Vector4(p.x, p.z, r, 1.0)); if _crat.size() > 8: _crat.resize(8)
 	_ages.push_front(Time.get_ticks_msec() * .001); if _ages.size() > 8: _ages.resize(8)

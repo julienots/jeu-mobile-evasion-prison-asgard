@@ -28,19 +28,44 @@ func _process(dt: float) -> void:
 	var y: float = hauteur.call() if hauteur.is_valid() else 0.0
 	if not _plan_lu or absf(y - plan) > .8: plan = y; _plan_lu = true
 	else: plan = lerpf(plan, y, 1 - exp(-dt * 6))
-	var h := p.global_position.y - plan; var ok: bool = veut and G.palier < 4 and h > .05 and h < 42.0 and (not utile.is_valid() or utile.call())
+	var h := p.global_position.y - plan; var ok: bool = veut and G.peut("miroir") and h > .05 and h < 42.0 and (not utile.is_valid() or utile.call())
 	_force = move_toward(_force, 1.0 if ok else 0.0, dt * 3.0); _marche(_force > .01)
 	for m in mats: m.set_shader_parameter("mir", _force); m.set_shader_parameter("mir_y", plan); m.set_shader_parameter("mir_c", niveau.env.fog_light_color.srgb_to_linear() * 1.15)
 	if not actif: return
-	_k += 1; var pas := 1 if G.rg.qualite == 2 and G.palier == 0 else (3 if G.palier >= 3 else 2)
+	_k += 1; var pas := 1 if G.rg.qualite == 2 and G.palier == 0 else (3 if not G.peut("miroir_fin") else 2)
 	if _k % pas != 0: vue.render_target_update_mode = SubViewport.UPDATE_DISABLED; return
-	var ec := Vector2(get_viewport().get_visible_rect().size); var ht: float = ([0, 216, 432][int(G.rg.qualite)] as int) * (.75 if G.palier >= 3 else 1.0); var t := Vector2i(int(ht * ec.x / maxf(ec.y, 1.0)), int(ht)); if vue.size != t: vue.size = t
+	var ec := Vector2(get_viewport().get_visible_rect().size); var ht: float = ([0, 216, 432][int(G.rg.qualite)] as int) * (.75 if not G.peut("miroir_fin") else 1.0); var t := Vector2i(int(ht * ec.x / maxf(ec.y, 1.0)), int(ht)); if vue.size != t: vue.size = t
 	# même œil, de l'autre côté du plan
 	var g := p.global_transform; var o := g.origin; o.y = 2.0 * plan - o.y; var av := -g.basis.z; av.y = -av.y; var ha := g.basis.y; ha.y = -ha.y
 	c.global_transform = Transform3D(Basis.looking_at(av, ha), o); c.fov = minf(p.fov + 6.0, 110.0); c.far = portee
-	var e := niveau.env; env.sky = e.sky; env.sky_rotation = e.sky_rotation; env.ambient_light_color = e.ambient_light_color; env.ambient_light_energy = e.ambient_light_energy; env.fog_enabled = e.fog_enabled; env.fog_light_color = e.fog_light_color; env.fog_density = e.fog_density; env.fog_sky_affect = e.fog_sky_affect; env.tonemap_exposure = e.tonemap_exposure
+	var e := niveau.env; env.sky = e.sky; env.sky_rotation = e.sky_rotation; env.ambient_light_color = e.ambient_light_color; env.ambient_light_energy = e.ambient_light_energy; env.fog_enabled = e.fog_enabled; env.fog_light_color = e.fog_light_color; env.fog_density = e.fog_density; env.fog_sky_affect = e.fog_sky_affect; env.tonemap_exposure = 1.0
 	if niveau.soleil: var s := niveau.soleil; sol.global_basis = s.global_basis; sol.light_color = s.light_color; sol.light_energy = s.light_energy
 	if murs: murs.set_shader_parameter("mir_g", plan - .02)
 	var vp := c.get_camera_projection() * Projection(c.global_transform.affine_inverse()); for m in mats: m.set_shader_parameter("mir_vp", vp)
 	vue.render_target_update_mode = SubViewport.UPDATE_ONCE
 func _exit_tree() -> void: for m in mats: m.set_shader_parameter("mir", 0.0)
+# remplace la pierre des intérieurs par sa version humide ou polie ; les murs partagent la même matière
+static var _dalles := {}
+func dalles(n: Node, eau: float, poli: Dictionary = {}) -> void:
+	for q: MeshInstance3D in Mats.maillages(n):
+		for i in q.mesh.get_surface_count():
+			var o := q.get_surface_override_material(i); if o == null or not (o.resource_name in ["basalte", "marbre"]): continue
+			var k := "%s/%s/%s" % [o.resource_name, eau, poli.get(o.resource_name, 0.0)]
+			if not _dalles.has(k):
+				var m := ShaderMaterial.new(); m.shader = load("res://shaders/dalle.gdshader"); m.resource_name = o.resource_name; m.set_shader_parameter("alb", Mats.tex(o.resource_name + "_d")); m.set_shader_parameter("nrm", Mats.tex(o.resource_name + "_n")); m.set_shader_parameter("arm", Mats.tex(o.resource_name + "_arm")); m.set_shader_parameter("bruit", Fx.bruit()); m.set_shader_parameter("eau", eau); m.set_shader_parameter("poli", poli.get(o.resource_name, 0.0)); _dalles[k] = m
+			ajoute(_dalles[k]); q.set_surface_override_material(i, _dalles[k])
+		# le reflet montre une copie légère de la salle, coupée au niveau du sol
+		var r := MeshInstance3D.new(); r.mesh = q.mesh; r.layers = C_REFLET; r.cast_shadow = 0; r.visible = actif; r.add_to_group("reflet"); q.layers = C_SANS
+		for i in q.mesh.get_surface_count(): r.set_surface_override_material(i, _refl(q.mesh.surface_get_material(i)))
+		q.add_child(r)
+static var _refs := {}
+func _refl(o: Material) -> ShaderMaterial:
+	var n := (o.resource_name if o else "basalte").trim_prefix("M_").split(".")[0]
+	if not _refs.has(n):
+		var m := ShaderMaterial.new(); m.shader = load("res://shaders/reflet.gdshader"); var t := Mats.tex(n + "_d"); if t: m.set_shader_parameter("alb", t)
+		if n == "or": m.set_shader_parameter("lueur", Vector3(.030, .018, .006))
+		elif n == "lumiere": m.set_shader_parameter("lueur", Vector3(3.0, 2.1, 1.0))
+		elif n == "fissure": m.set_shader_parameter("teinte", Vector3(.02, .02, .02))
+		_refs[n] = m
+	if not _refs[n] in mats: mats.append(_refs[n])
+	return _refs[n]

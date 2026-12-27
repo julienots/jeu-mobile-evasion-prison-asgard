@@ -138,8 +138,10 @@ func _s2() -> void:
 	_vole = -1; P.apres.visible = true; brillance(3.4, 1.0, 1.0); env.fog_density = .026; env.fog_light_color = Color(.30, .235, .17); soleil.light_energy = 1.5; H.joue("Walk_Formal_Loop", 0, .55); create_tween().tween_method(pos, 0.0, -4.0, 4.0)
 	plan(Vector3(2.9, 1.6, -9.6), Vector3(.1, 2.0, -1), 40, Vector3(2.3, 1.9, -8.9), Vector3(0, 2.3, -3), 42, 3.6); clair(.35); G.son("lueur_souffle", null, -4, .6); await a(21.55); noirci(.4); await a(21.98)
 # ------------------------------------------------ 3 à 5. le Tribunal
+var mir: Miroir
 func _fais_tribunal() -> void:
-	var n: Node3D = E.tribunal; Mats.pose("tribunal", n, Vector3.ZERO, 0, 1, false); J = Mats.json("tribunal")
+	var n: Node3D = E.tribunal; mir = Miroir.new(self); mir.qualite(int(G.rg.qualite)); add_child(mir); mir.utile = func() -> bool: return E.tribunal.visible
+	mir.dalles(Mats.pose("tribunal", n, Vector3.ZERO, 0, 1, false), 0.0, {"marbre": .75, "basalte": .3}); J = Mats.json("tribunal")
 	for i in 4: var h := Humain.new("juge%d" % (i + 1), 6.0); n.add_child(h); juges.append(h); h.set_p("lisere", .5); h.mi.layers = 3; _assis(i)
 	P.cle = spot(Vector3(0, 20, 22), Vector3(0, 7, -16), Color(1, .86, .66), 95.0, 70, 34, n); P.cle.light_cull_mask = 2; P.puits = spot(Vector3(0, 26, -1), Vector3.ZERO, Color(.93, .93, .92), 16, 34, 9, n, true); P.rai = rai(Vector3(0, 26, 0), 7.5, 26, Vector3.ZERO, .16); (P.rai as Node3D).reparent(n); P.contre = omni(Vector3(0, 6, -9), Color(1, .74, .42), 1.2, 16, n); P.face = omni(Vector3(1.5, 3.2, 5.0), Color(.62, .72, .80), 1.1, 9, n)
 	P.chaines = []; P.traits = []; (poussieres(Vector3(0, 5, 0), Vector3(12, 6, 12), 90) as Node3D).reparent(n)

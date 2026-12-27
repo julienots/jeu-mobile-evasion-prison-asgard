@@ -35,5 +35,6 @@ func _ready() -> void:
 		if n.cam: n.cam.plan(p, l, float(f[6]) if f.size() > 6 else 50.0)
 		else: var c := Camera3D.new(); n.add_child(c); c.look_at_from_position(p, l); c.fov = float(f[6]) if f.size() > 6 else 50.0; c.far = 1400; c.current = true
 		for k in int(a.get("att", "5")): await get_tree().process_frame
-		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s_%d.jpg" % [a.o, i], .9); i += 1
+		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s_%d.jpg" % [a.o, i], .9); if a.has("mir") and n.has_node("miroir"): n.get_node("miroir").vue.get_texture().get_image().save_png("%s_m%d.png" % [a.o, i])
+		i += 1
 	print("draw calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tri ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)); get_tree().quit()

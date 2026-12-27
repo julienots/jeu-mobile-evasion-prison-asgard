@@ -21,10 +21,31 @@ static var _em: Mesh; static var _pm: Mesh
 static func etincelles(p: Node, pos: Vector3, n := 14, c := Color(1, .8, .45), vit := 7.0, dirn := Vector3.UP, taille := 1.0) -> void:
 	var q := CPUParticles3D.new(); q.one_shot = true; q.emitting = false; q.amount = n; q.lifetime = .55; q.explosiveness = 1.0; q.lifetime_randomness = .5
 	if _em == null:
-		var b := BoxMesh.new(); b.size = Vector3(.022, .022, .30); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.vertex_color_use_as_albedo = true; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; b.material = m; _em = b
-	q.mesh = _em; q.particle_flag_align_y = false; q.direction = dirn; q.spread = 75; q.initial_velocity_min = vit * .4; q.initial_velocity_max = vit; q.gravity = Vector3(0, -14, 0); q.scale_amount_min = .5 * taille; q.scale_amount_max = 1.3 * taille
-	q.angle_max = 360; q.color = c * 1.8; var g := Gradient.new(); g.set_color(0, Color.WHITE); g.set_color(1, Color(1, .5, .2, 0)); q.color_ramp = g
+		var b := BoxMesh.new(); b.size = Vector3(.018, .34, .018); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.vertex_color_use_as_albedo = true; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; b.material = m; _em = b
+	q.mesh = _em; q.particle_flag_align_y = true; q.direction = dirn; q.spread = 75; q.initial_velocity_min = vit * .4; q.initial_velocity_max = vit; q.gravity = Vector3(0, -14, 0); q.scale_amount_min = .5 * taille; q.scale_amount_max = 1.3 * taille
+	q.damping_min = 1.0; q.damping_max = 3.5; var cu := Curve.new(); cu.add_point(Vector2(0, 1)); cu.add_point(Vector2(1, .25)); q.scale_amount_curve = cu; q.color = c * 1.8; var g := Gradient.new(); g.set_color(0, Color.WHITE); g.set_color(1, Color(1, .5, .2, 0)); q.color_ramp = g
 	p.add_child(q); q.global_position = pos; q.emitting = true; q.finished.connect(q.queue_free)
+static var _gm: Mesh; static var _pf: Mesh
+static func gerbe(p: Node, pos: Vector3, f := 1.0) -> void:
+	# pas dans une flaque : gouttes étirées qui retombent, voile d'eau
+	if _gm == null:
+		var b := SphereMesh.new(); b.radius = .016; b.height = .12; b.radial_segments = 5; b.rings = 2; var m := StandardMaterial3D.new(); m.albedo_color = Color(.62, .70, .76, .62); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = .05; m.metallic_specular = .9; m.emission_enabled = true; m.emission = Color(.10, .12, .14); b.material = m; _gm = b
+	var q := CPUParticles3D.new(); q.one_shot = true; q.emitting = false; q.amount = maxi(4, int(16 * f)); q.lifetime = .6; q.explosiveness = 1.0; q.lifetime_randomness = .3; q.mesh = _gm; q.particle_flag_align_y = true; q.direction = Vector3.UP; q.spread = 58; q.initial_velocity_min = 1.4 * f; q.initial_velocity_max = 4.2 * f; q.gravity = Vector3(0, -13, 0); q.scale_amount_min = .5; q.scale_amount_max = 1.3; q.cast_shadow = 0; q.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; q.emission_sphere_radius = .16
+	p.add_child(q); q.global_position = pos + Vector3(0, .04, 0); q.emitting = true; q.finished.connect(q.queue_free); fumee(p, pos, 3, .7 * f, Color(.72, .78, .84), .5, 1.6 * f, .15, .5, 0, .22)
+static func poudre(p: Node, pos: Vector3, av: Vector3, f := 1.0) -> void:
+	# neige soulevée : un nuage bas et des grumeaux qui retombent
+	if _pf == null:
+		var b := QuadMesh.new(); b.size = Vector2.ONE * .07; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_texture = NivVille.rond(); m.vertex_color_use_as_albedo = true; b.material = m; _pf = b
+	fumee(p, pos + Vector3(0, .1, 0), 3 + int(2 * f), .85 + .35 * f, Color(.80, .84, .90), 1.0, 1.6 * f, .3, .3, .05, .42)
+	var q := CPUParticles3D.new(); q.one_shot = true; q.emitting = false; q.amount = int(9 * f) + 3; q.lifetime = .8; q.explosiveness = 1.0; q.lifetime_randomness = .4; q.mesh = _pf; q.color = Color(.86, .90, .96, .9); q.direction = (Vector3.UP + av * .5).normalized(); q.spread = 42; q.initial_velocity_min = 1.0 * f; q.initial_velocity_max = 3.4 * f; q.gravity = Vector3(0, -8, 0); q.scale_amount_min = .5; q.scale_amount_max = 1.7; q.cast_shadow = 0; p.add_child(q); q.global_position = pos; q.emitting = true; q.finished.connect(q.queue_free)
+static func braises(p: Node, pos: Vector3, r: float, n := 26, vie := 3.0, une := true) -> CPUParticles3D:
+	# braises qui montent en tournant et s'éteignent
+	var q := CPUParticles3D.new(); q.amount = maxi(6, int(n * [.4, .8, 1.2][int(G.rg.qualite)])); q.lifetime = vie; q.one_shot = une; q.emitting = false; q.explosiveness = .35 if une else 0.0; q.lifetime_randomness = .5; q.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; q.emission_sphere_radius = r; q.direction = Vector3.UP; q.spread = 28; q.initial_velocity_min = .5; q.initial_velocity_max = 1.9; q.gravity = Vector3(.25, .75, .15); q.tangential_accel_min = -.9; q.tangential_accel_max = .9; q.damping_min = .1; q.damping_max = .5
+	if _br_m == null: var b := QuadMesh.new(); b.size = Vector2.ONE * .062; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.albedo_texture = NivVille.rond(); m.vertex_color_use_as_albedo = true; b.material = m; _br_m = b
+	q.mesh = _br_m; q.scale_amount_min = .4; q.scale_amount_max = 1.5; q.cast_shadow = 0; var g := Gradient.new(); g.set_color(0, Color(1, .82, .46, 0)); g.set_color(1, Color(.55, .06, .01, 0)); g.add_point(.08, Color(1, .80, .42, 1)); g.add_point(.5, Color(1, .42, .11, .9)); q.color_ramp = g; q.color = Color(3.0, 3.0, 3.0)
+	p.add_child(q); q.global_position = pos; q.emitting = true; if une: q.finished.connect(q.queue_free)
+	return q
+static var _br_m: Mesh
 static func eclats(p: Node, pos: Vector3, n := 10, mat := "basalte", vit := 5.0, taille := .16, dirn := Vector3.UP) -> void:
 	var q := CPUParticles3D.new(); q.one_shot = true; q.emitting = false; q.amount = n; q.lifetime = 1.1; q.explosiveness = 1.0; q.lifetime_randomness = .3
 	if _pm == null:

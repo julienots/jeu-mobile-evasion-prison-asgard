@@ -19,7 +19,7 @@ uniform float brillance = 0.0;     // gravures de la vraie forme
 // seconde lecture, à grande échelle : fin_a = pierre (rv normale, b hauteur) ; fin_b = trame (rv normale), b rayures
 uniform sampler2D fin_a : filter_linear_mipmap, repeat_enable;
 uniform sampler2D fin_b : filter_linear_mipmap, repeat_enable;
-uniform float detail = 0.0;        // 0 = qualité Légère : une seule lecture
+uniform float vernis = 1.0; uniform float detail = 0.0;        // 0 = qualité Légère : une seule lecture
 uniform float maille = 14.0;       // répétitions du détail sur la carte
 uniform float mineral = 0.0;       // 1 = peau de pierre polie (vraie forme), givre
 varying vec3 op;
@@ -55,6 +55,8 @@ void fragment(){
 	ALBEDO = mix(a, c_du*grain, du);
 	ROUGHNESS = mix(ro, 0.95, du); METALLIC = met*(1.0-du); SPECULAR = mix(0.5, 0.28, (1.0-roche)*(1.0-met)); AO = ao; AO_LIGHT_AFFECT = 0.40;
 	NORMAL_MAP = nm; NORMAL_MAP_DEPTH = 1.0;
+	if (detail > 0.5 && vernis > 0.01){ // vernis : une seconde peau lisse sur la pierre polie et le métal, absente des creux et de la poussière
+		float v = vernis*max(mineral, met)*smoothstep(0.35,0.80,ao)*(1.0-du)*(0.55+0.45*smoothstep(0.35,0.70,grain)); CLEARCOAT = v*0.85; CLEARCOAT_ROUGHNESS = 0.22; ROUGHNESS = mix(ROUGHNESS, min(ROUGHNESS,0.34), v*0.75); SPECULAR = mix(SPECULAR, 0.65, v); }
 	if (brillance > 0.001) { // gravures : la lumière affleure par places, cœur vif et bords qui s'éteignent
 		float g = smoothstep(0.30,0.95,o.b); float vie = detail > 0.5 ? 0.30+1.10*smoothstep(0.30,0.72,texture(fin_a, UV*maille*0.21+vec2(0.0,TIME*0.006)).b) : 0.8; EMISSION += c_lueur*(g*g*0.85+o.b*0.10)*vie*brillance*(0.80+0.20*sin(TIME*1.8+op.y*5.0)); ALBEDO *= 1.0-0.55*smoothstep(0.02,0.30,o.b)*(1.0-g); }
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW),0.0,1.0), 4.0);

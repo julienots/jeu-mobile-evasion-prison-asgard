@@ -3,7 +3,10 @@ class_name NivGeole extends Niveau
 var chaines: Array[Chaine] = []; var anneaux: Array[Vector3] = []; var menottes := {}; var mur: Mur; var ch := -1; var tient := false; var _v := 0.0; var _tir := 0.0; var _rate := 0; var _penche := 0.0; var _plan := {}; var film_complet := false; var _suivi := false; var L_dome: OmniLight3D; var portes: Array = []; var T := Transform3D(Basis(), Vector3(0, 0, -15)); var zones: Array = []; var T_cor: Transform3D; var saute := false; var point := 0; var lumieres: Array = []; var compteur: Label; var ecrit := ""; var chemin: Array = []; var _ci := 0
 func _ready() -> void:
 	monde(Color(.50, .47, .44), 2.3, Color(.10, .080, .058), .012, Vector3(.35, .55, -1), Color(1, .80, .52), 0.0); c_poussiere = Color(.46, .41, .34); expo = 1.75; lumiere(); y_mort = -40; ciel.set_shader_parameter("jour", .25); soleils([Vector4(-.55, .32, -1, 1), Vector4(.1, .5, -1, 1), Vector4(.7, .38, -.8, 1), Vector4(1, .24, .1, 1)])
-	Mats.pose("cellule", self); var J := Mats.json("cellule")
+	mir = Miroir.new(self); mir.qualite(int(G.rg.qualite)); add_child(mir); mir.hauteur = func() -> float:
+		if heros and (heros.is_on_floor() or not heros.actif): _ysol = heros.global_position.y
+		return _ysol
+	mir.dalles(Mats.pose("cellule", self), 1.0); var J := Mats.json("cellule")
 	for a in J.ancrages: anneaux.append(Mats.v(a.anneau))
 	mur = Mur.new(); mur.niv = self; add_child(mur)
 	L_dome = omni(Vector3(.6, 16.0, 3), Color(1, .80, .52), 5.0, 30); var sp := SpotLight3D.new(); sp.light_color = Color(1, .82, .56); sp.light_energy = 17; sp.spot_range = 26; sp.spot_angle = 17; sp.shadow_enabled = true; sp.shadow_bias = .04; sp.shadow_blur = 1.6; sp.light_size = .25; add_child(sp); sp.look_at_from_position(Vector3(.6, 19.6, 3), Vector3(0, 0, -.2), Vector3.FORWARD); lumieres.append(sp)
@@ -130,7 +133,8 @@ func mur_casse() -> void:
 	for g in gardes: if is_instance_valid(g): g.reveille()
 	await attend(2.5); G.ui.astuce_("L'éclat d'or prévient : esquive ou pare avant l'impact.", 6)
 # ------------------------------------------------ la prison
-func _piece(n: String, av: Vector3, rot := 0.0) -> Node3D: var o := Mats.pose(n, self); o.global_transform = T; chemin.append(T * Vector3(0, 0, -1)); T = T * Transform3D(Basis(Vector3.UP, rot), av); return o
+var mir: Miroir; var _ysol := 0.0
+func _piece(n: String, av: Vector3, rot := 0.0) -> Node3D: var o := Mats.pose(n, self); mir.dalles(o, 1.0); o.global_transform = T; chemin.append(T * Vector3(0, 0, -1)); T = T * Transform3D(Basis(Vector3.UP, rot), av); return o
 func _prison() -> void:
 	if not zones.is_empty(): return
 	zones = [[], [], []]; create_tween().tween_property(env, "ambient_light_energy", 4.5, 2.0); var t0 := T; _piece("couloir", Vector3(0, 0, -12)); _lampes(t0); t0 = T; _piece("couloir_casse", Vector3(0, 0, -12)); _lampes(t0); _piece("couloir_virage", Vector3(3.515, 0, -8.485), -PI / 4)
@@ -144,7 +148,7 @@ func _prison() -> void:
 var centres: Array = []; var _vague := 0; var _salle_n := -1
 func _salle(e: int, s: int, m: int) -> Array:
 	var J: Array = Mats.json("salle").entrees; var P := func(i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, deg_to_rad(J[i].rotation_y_deg)), Mats.v(J[i].pos))
-	var S: Transform3D = T * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * (P.call(e) as Transform3D).affine_inverse(); var o := Mats.pose("salle", self); o.global_transform = S; var jt := Mats.pose("porte", self, Vector3.ZERO, 0, 1, false); jt.global_transform = S * (P.call(e) as Transform3D); _joint(jt); for bt in ["Battant_G", "Battant_D"]: (jt.find_child(bt, true, false) as Node3D).visible = false
+	var S: Transform3D = T * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * (P.call(e) as Transform3D).affine_inverse(); var o := Mats.pose("salle", self); mir.dalles(o, 1.0); o.global_transform = S; var jt := Mats.pose("porte", self, Vector3.ZERO, 0, 1, false); jt.global_transform = S * (P.call(e) as Transform3D); _joint(jt); for bt in ["Battant_G", "Battant_D"]: (jt.find_child(bt, true, false) as Node3D).visible = false
 	var X: Transform3D = S * (P.call(s) as Transform3D); var tt := T; T = S * (P.call(m) as Transform3D); _porte(-1); T = tt
 	chemin.append(S.origin); chemin.append(X.origin)
 	for k in 6: var an := (k + .5) * TAU / 6; Mats.pose("lampadaire_or", self, S * Vector3(sin(an) * 17.4, 0, cos(an) * 17.4), an + S.basis.get_euler().y + PI / 2, 1.0, false); if k % 2 == 0: omni(S * Vector3(sin(an) * 15.5, 4.6, cos(an) * 15.5), Color(1, .72, .38), 4.2, 15)

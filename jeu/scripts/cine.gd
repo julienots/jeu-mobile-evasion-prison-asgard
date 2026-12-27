@@ -81,8 +81,8 @@ func ciel_de(u: int, eteint := 0.0) -> void:
 	var d: Dictionary = NivUnivers.U[u]
 	if env == null:
 		var w := WorldEnvironment.new(); env = Environment.new(); env.background_mode = Environment.BG_SKY; var sk := Sky.new(); ciel = CosFx.mat("cosmos"); sk.sky_material = ciel; sk.radiance_size = Sky.RADIANCE_SIZE_64; sk.process_mode = Sky.PROCESS_MODE_QUALITY; env.sky = sk
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_white = 5.0; env.glow_enabled = int(G.rg.qualite) > 0; env.glow_intensity = .6; env.glow_bloom = .05; env.glow_hdr_threshold = 1.05; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE; env.adjustment_enabled = true; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.04
-		w.environment = env; add_child(w); soleil = DirectionalLight3D.new(); add_child(soleil); contre = DirectionalLight3D.new(); add_child(contre)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY;
+		w.environment = env; add_child(w); add_child(Rendu.Dome.new(env)); Rendu.regle(env, int(G.rg.qualite)); Rendu.contact(self, int(G.rg.qualite)); soleil = DirectionalLight3D.new(); add_child(soleil); contre = DirectionalLight3D.new(); add_child(contre)
 	expo = d.expo; lumiere()
 	var v := {"pano": load("res://assets/tex/%s.jpg" % d.ciel), "inverse": d.get("inv", 0.0), "neb": lerpf(d.neb, d.neb * .6, eteint), "etoiles": 1.0, "astre": Vector4(d.astre.x, d.astre.y, d.astre.z, 1.0 - eteint), "c_astre": d.ca, "r_astre": d.ra, "c_disque": d.cd, "disque_n": d.dn, "disque": 1.0 if u < 4 else .6, "fissure": eteint * .8}
 	for k in v: ciel.set_shader_parameter(k, v[k])

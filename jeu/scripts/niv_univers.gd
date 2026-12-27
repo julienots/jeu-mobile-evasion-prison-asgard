@@ -43,7 +43,7 @@ func _ready() -> void:
 static func liste(a: Array) -> Array: return a.map(func(x: Variant) -> int: return int(x))
 func _ciel() -> void:
 	G.niveau = self; var w := WorldEnvironment.new(); env = Environment.new(); env.background_mode = Environment.BG_SKY; var s := Sky.new(); ciel = CosFx.mat("cosmos", {"pano": tex_ciel, "inverse": d.get("inv", 0.0), "neb": d.neb, "etoiles": 1.0, "astre": Vector4(d.astre.x, d.astre.y, d.astre.z, 1), "c_astre": d.ca, "r_astre": d.ra, "c_disque": d.cd, "disque_n": d.dn, "disque": 1.0 if u < 4 else .6}); s.sky_material = ciel; s.radiance_size = Sky.RADIANCE_SIZE_64; s.process_mode = Sky.PROCESS_MODE_QUALITY; env.sky = s
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = d.amb; env.ambient_light_energy = d.ae; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_white = 5.0; env.glow_enabled = true; env.glow_intensity = .6; env.glow_bloom = .05; env.glow_hdr_threshold = 1.05; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE; env.adjustment_enabled = true; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.06; w.environment = env; add_child(w)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = d.amb; env.ambient_light_energy = d.ae; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; w.environment = env; add_child(w); var dm := Rendu.Dome.new(env); dm.fh = .24; dm.fb = .05; add_child(dm); Rendu.regle(env, int(G.rg.qualite))
 	soleil = DirectionalLight3D.new(); add_child(soleil); soleil.look_at_from_position(d.astre, Vector3.ZERO); soleil.light_color = d.sol; soleil.light_energy = d.se; soleil.shadow_enabled = false; lumiere(); qualite(int(G.rg.qualite))
 	# contre-jour froid : la silhouette noire se détache toujours
 	var c := DirectionalLight3D.new(); add_child(c); c.look_at_from_position(Vector3(-d.astre.x, -.35, -d.astre.z), Vector3.ZERO); c.light_color = Color(d.amb).lerp(Color.WHITE, .35); c.light_energy = .55; c.light_specular = .4
@@ -64,7 +64,7 @@ func _boutons() -> void:
 	var L := ["frappe", "esquive"]; for p in ["main", "rayon", "ombre"]: if p in H.pouv: L.append(p)
 	G.ui.boutons_vus = L
 func _exit_tree() -> void: for p in G._pool3: p.unit_size = 9.0; p.max_distance = 90.0
-func qualite(q: int) -> void: if env: env.glow_enabled = q > 0
+func qualite(q: int) -> void: if env: Rendu.regle(env, q)
 # ------------------------------------------------ requêtes
 func vivants() -> Array: return mondes.filter(func(m: Monde) -> bool: return m.etat != "mort")
 func morts_n() -> int: return mondes.size() - vivants().size()

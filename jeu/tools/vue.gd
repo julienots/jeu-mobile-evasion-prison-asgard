@@ -11,6 +11,10 @@ func _ready() -> void:
 	if a.has("h") and n.heros: var h: PackedStringArray = a.h.split(","); n.heros.h.set_pierre(float(h[0])); n.heros.h.set_armure(float(h[1])); n.heros.h.set_p("poussiere", float(h[2]) if h.size() > 2 else 0.0); n.heros.h.set_p("lueur", 1.0)
 	if a.has("anim"): n.heros.h.joue(a.anim, 0); n.heros.h.ap.seek(float(a.get("tps", "1")), true)
 	if a.has("appel"): for m in a.appel.split(","): n.call(m)
+	if a.has("saute"):
+		RenderingServer.render_loop_enabled = false
+		for k in int(a.saute): await get_tree().process_frame
+		RenderingServer.render_loop_enabled = true
 	var i := 0
 	for v in a.vues.split(";"):
 		var f: PackedStringArray = v.split(","); var p := Vector3(float(f[0]), float(f[1]), float(f[2])); var l := Vector3(float(f[3]), float(f[4]), float(f[5]))

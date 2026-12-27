@@ -68,11 +68,20 @@ func sauve_rg() -> void:
 	var f := FileAccess.open("user://reglages.json", FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify(rg)); f.close()
 	applique()
+# résolution souple : si le téléphone ne suit pas plusieurs secondes de suite, l'image 3D perd quelques pixels, puis les effets les plus lourds
+var _dyn := 1.0; var _moy := 0.0; var _lent := 0.0; var allege := false
+func _souple(d: float) -> void:
+	if test or get_tree().paused or niveau == null or d > .4 or DisplayServer.get_name() == "headless": _lent = 0.0; return
+	_moy = lerpf(_moy, d, .04); _lent = _lent + d if _moy > 1.22 / float(rg.ips) else maxf(0.0, _lent - d * 2.0)
+	if _lent < 3.0: return
+	_lent = 0.0
+	if _dyn > .72: _dyn -= .1; get_viewport().scaling_3d_scale = [.62, .8, 1.0][int(rg.qualite)] * _dyn
+	elif not allege: allege = true; if is_instance_valid(niveau) and niveau.has_node("contact"): niveau.get_node("contact").visible = false
 func applique() -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Musique"), linear_to_db(maxf(.0001, rg.musique)))
 	for b in ["Effets", "Voix"]: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(b), linear_to_db(maxf(.0001, rg.effets)))
 	Engine.max_fps = int(rg.ips); var v := get_viewport(); var q := int(rg.qualite)
-	v.scaling_3d_scale = [.62, .8, 1.0][q]; v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
+	_dyn = 1.0; v.scaling_3d_scale = [.62, .8, 1.0][q]; v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][q], true)
 	v.mesh_lod_threshold = [3.0, 1.6, 1.0][q]
 	if niveau and is_instance_valid(niveau) and niveau.has_method("qualite"): niveau.qualite(q)
@@ -116,7 +125,7 @@ func _process(d: float) -> void:
 	secousse = maxf(0.0, secousse - reel * 1.9 * (.35 + secousse))
 	if _arret > 0.0: _arret -= reel; Engine.time_scale = .04
 	else: Engine.time_scale = ralenti
-	if not get_tree().paused: sv.temps = float(sv.temps) + reel
+	_souple(reel); if not get_tree().paused: sv.temps = float(sv.temps) + reel
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		if not sv.is_empty() and not test:

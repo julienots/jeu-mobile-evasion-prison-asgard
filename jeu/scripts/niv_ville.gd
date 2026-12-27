@@ -6,7 +6,7 @@ func _ready() -> void:
 	sauve_pos = true; y_mort = -48; c_poussiere = Color(.74, .76, .78); jetons_max = 2; T3 = JSON.parse_string(FileAccess.get_file_as_string("res://assets/textes3.json"))
 	monde(Color(.44, .52, .62), 1.2, Color(.36, .40, .46), .0032, Vector3(-.6, .34, -.5), Color(1, .84, .62), 1.7)
 	v = Ville.new(); v.niveau = self; for e in v.L.p: if e[0] == "v_lampe": _lp.append(Vector3(e[1], e[2] + 4.2, e[3]))
-	add_child(v); P = v.P; v.qualite(int(G.rg.qualite)); _mer(); _neige(); foule = Foule.new(v); foule.niveau = self; add_child(foule)
+	air = Air.new(self, v.L.o); add_child(v); P = v.P; v.qualite(int(G.rg.qualite)); _mer(); _neige(); foule = Foule.new(v); foule.niveau = self; add_child(foule); add_child(air)
 	for i in 5: _lamp.append(omni(Vector3(0, -300, 0), Color(1, .70, .38), 2.4, 11))
 	await get_tree().physics_frame; await get_tree().physics_frame
 	var m := int(G.sv.m3); var p := Vector3(0, v.h(0, 24) + .1, 24); if not G.sv.pos.is_empty(): p = Mats.v(G.sv.pos) + Vector3(0, .4, 0); p.y = maxf(p.y, v.h(p.x, p.z) + .1)
@@ -181,6 +181,15 @@ func _mer() -> void:
 	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(7000, 7000); m.mesh = p; nuages = ShaderMaterial.new(); nuages.shader = load("res://shaders/nuages.gdshader"); nuages.set_shader_parameter("bruit", Fx.bruit()); m.material_override = nuages; m.position.y = -52; m.cast_shadow = 0; add_child(m)
 func _neige() -> void:
 	neige = CPUParticles3D.new(); neige.amount = [90, 220, 380][int(G.rg.qualite)]; neige.lifetime = 5.0; neige.preprocess = 5.0; neige.local_coords = false; neige.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; neige.emission_box_extents = Vector3(22, 9, 22); var q := QuadMesh.new(); q.size = Vector2.ONE * .085; var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.albedo_texture = rond(); s.albedo_color = Color(.92, .95, 1, .85); q.material = s; neige.mesh = q; neige.gravity = Vector3(.5, -1.0, .3); neige.initial_velocity_min = .3; neige.initial_velocity_max = 1.4; neige.direction = Vector3(.5, -1, .2); neige.spread = 40; neige.scale_amount_min = .5; neige.scale_amount_max = 1.5; add_child(neige)
+var traces: Traces; var air: Air
+func trace(p: Vector3, cap: float, gauche: bool, hv := 3.0) -> void:
+	# seulement sur le sol naturel, dans la neige
+	var y := v.h(p.x, p.z); if absf(p.y - y) > .3 or v.chaud(p) > .5: return
+	var n := Vector3(v.h(p.x - .6, p.z) - v.h(p.x + .6, p.z), 1.2, v.h(p.x, p.z - .6) - v.h(p.x, p.z + .6)).normalized(); if n.y < .75: return
+	if traces == null: traces = Traces.new(); add_child(traces)
+	traces.marque(Vector3(p.x, y, p.z), n, cap + randf_range(-.08, .08), gauche, .92 if hv < 8 else 1.05, Color(.30, .32, .36, .50 * (1.0 - v.chaud(p))))
+func essai_traces() -> void:
+	for i in 14: var g := i % 2 == 0; trace(heros.global_position + heros.global_basis * Vector3(-.24 if g else .24, 0, .1 + i * .95), heros.cap, g)
 func essai_chaud() -> void:
 	for i in 5: v.chaleur(i, 1.0)
 func essai_nuit() -> void: _cyc = .75
@@ -198,9 +207,11 @@ func _ciel(dt: float) -> void:
 	if nuit_forcee >= 0: heure = nuit_forcee; soir = 1.0 - heure
 	var c := v.chaud(heros.global_position) if heros else 0.0; soleils([Vector4(d.x, d.y, d.z, etoile), Vector4(0, -1, 0, 0), Vector4(.1, -1, 0, 0), Vector4(0, -1, .1, 0)])
 	ciel.set_shader_parameter("jour", lerpf(.86, .34, heure)); ciel.set_shader_parameter("zenith", Color(.13, .19, .26).lerp(Color(.03, .055, .08), heure)); ciel.set_shader_parameter("anneau", 1.0)
-	env.ambient_light_color = Color(.46, .54, .64).lerp(Color(.24, .36, .46), heure).lerp(Color(.60, .50, .42), c * .34); env.ambient_light_energy = lerpf(1.35, 1.25, heure); env.fog_light_color = Color(.46, .49, .53).lerp(Color(.62, .43, .30), (1 - soir) * .75).lerp(Color(.10, .145, .175), heure).lerp(Color(.50, .37, .26), c * .30 * (1 - heure * .5)); var alt := clampf((cam.c3.global_position.y - 20.0) / 110.0, 0, 1) if cam and cam.c3 else 0.0; env.fog_density = lerpf(.0026, .0034, heure) * lerpf(1.0, .72, c) * lerpf(1.0, .52, alt)
-	if _aube and _aube.visible: var A := clampf(aube_f, 0, 1); _aube.scale = Vector3.ONE * maxf(A, .001) * (1.0 + .04 * sin(Time.get_ticks_msec() * .003)); soleil.light_energy = 1.05 * A; soleil.light_color = Color(1, .80, .58); soleil.global_basis = Basis.looking_at(-_aube.position.normalized()); env.ambient_light_color = env.ambient_light_color.lerp(Color(.42, .42, .44), A * .5); env.fog_light_color = env.fog_light_color.lerp(Color(.24, .19, .16), A * .6); ciel.set_shader_parameter("horizon", env.fog_light_color); RenderingServer.global_shader_parameter_set("nuit_v", heure); return
-	var lune := Vector3(-.35, .75, .45).normalized(); var dd := d if heure < .55 else lune; soleil.light_energy = lerpf(1.75, .0, smoothstep(0, .5, heure)) if heure < .55 else lerpf(0.0, .55, smoothstep(.6, 1, heure)); soleil.light_color = Color(1, .60, .34).lerp(Color(1, .88, .70), soir) if heure < .55 else Color(.52, .70, .90); soleil.global_basis = Basis.looking_at(-dd)
+	var haut := Color(.50, .60, .74).lerp(Color(.31, .39, .49), heure).lerp(Color(.62, .52, .42), c * .30); var e_h := lerpf(.80, .66, heure); var ren := Color(.62, .56, .50).lerp(Color(.24, .34, .42), heure).lerp(Color(.80, .54, .32), c * .5)
+	ambiance(haut, e_h, ren, lerpf(.34, .22, heure), Color(.42, .49, .58).lerp(Color(.27, .33, .40), heure).lerp(Color(.58, .48, .40), c * .34), lerpf(.50, .56, heure))
+	env.fog_light_color = Color(.46, .49, .53).lerp(Color(.62, .43, .30), (1 - soir) * .75).lerp(Color(.115, .142, .168), heure).lerp(Color(.50, .37, .26), c * .30 * (1 - heure * .5)); var alt := clampf((cam.c3.global_position.y - 20.0) / 110.0, 0, 1) if cam and cam.c3 else 0.0; env.fog_density = lerpf(.0026, .0034, heure) * lerpf(1.0, .72, c) * lerpf(1.0, .52, alt)
+	if _aube and _aube.visible: var A := clampf(aube_f, 0, 1); _aube.scale = Vector3.ONE * maxf(A, .001) * (1.0 + .04 * sin(Time.get_ticks_msec() * .003)); soleil.light_energy = 1.05 * A; soleil.light_color = Color(1, .80, .58); soleil.global_basis = Basis.looking_at(-_aube.position.normalized()); ambiance(Color(.50, .47, .46), .8, Color(.6, .5, .4), .3, env.ambient_light_color.lerp(Color(.42, .42, .44), A * .5), env.ambient_light_energy); env.fog_light_color = env.fog_light_color.lerp(Color(.24, .19, .16), A * .6); ciel.set_shader_parameter("horizon", env.fog_light_color); RenderingServer.global_shader_parameter_set("nuit_v", heure); return
+	var lune := Vector3(-.35, .75, .45).normalized(); var dd := d if heure < .55 else lune; soleil.light_energy = lerpf(2.5, .0, smoothstep(0, .5, heure)) if heure < .55 else lerpf(0.0, .80, smoothstep(.6, 1, heure)); soleil.light_color = Color(1, .60, .34).lerp(Color(1, .88, .70), soir) if heure < .55 else Color(.64, .73, .84); soleil.global_basis = Basis.looking_at(-dd)
 	ciel.set_shader_parameter("horizon", env.fog_light_color); RenderingServer.global_shader_parameter_set("nuit_v", heure)
 func _process(dt: float) -> void:
 	if heros == null or cam == null or neige == null: return

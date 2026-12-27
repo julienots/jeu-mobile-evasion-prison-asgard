@@ -17,7 +17,7 @@ func _ready() -> void:
 func _heure(k: float) -> void:
 	# 0 : quatre soleils ; 1 : le premier est éteint
 	soleils([Vector4(-.62, .50, -.60, 1.0 - k), Vector4(.35, .30, -1, 1), Vector4(1, .42, -.15, 1), Vector4(.55, .26, 1, 1)]); ciel.set_shader_parameter("jour", lerpf(.80, .50, k)); ciel.set_shader_parameter("horizon", Color(.60, .40, .21).lerp(Color(.34, .215, .13), k)); ciel.set_shader_parameter("zenith", Color(.085, .125, .130).lerp(Color(.040, .066, .074), k))
-	env.ambient_light_color = Color(.40, .46, .50).lerp(Color(.32, .45, .50), k); env.ambient_light_energy = lerpf(1.7, 2.7, k); env.fog_light_color = Color(.40, .30, .20).lerp(Color(.15, .135, .115), k); env.fog_density = lerpf(.0030, .0045, k); soleil.light_energy = lerpf(2.0, 1.75, k); soleil.light_color = Color(1, .84, .60).lerp(Color(1, .66, .40), k)
+	env.ambient_light_color = Color(.40, .46, .50).lerp(Color(.32, .45, .50), k); env.ambient_light_energy = lerpf(1.05, 1.9, k); env.fog_light_color = Color(.40, .30, .20).lerp(Color(.15, .135, .115), k); env.fog_density = lerpf(.0030, .0045, k); soleil.light_energy = lerpf(2.7, 2.2, k); soleil.light_color = Color(1, .84, .60).lerp(Color(1, .66, .40), k)
 	if k > .5: soleil.look_at_from_position(Vector3(1, .42, -.15), Vector3.ZERO)
 # ------------------------------------------------ construction
 func _props() -> void:

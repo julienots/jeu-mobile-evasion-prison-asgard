@@ -1,17 +1,19 @@
 class_name Niveau extends Node3D
 # Base des lieux : lumière, ciel, règles de combat, outils de scène
-var heros: Heros; var cam: Cam; var env: Environment; var soleil: DirectionalLight3D; var ciel: ShaderMaterial; var c_poussiere := Color(.50, .45, .38); var y_mort := -60.0; var gardes: Array = []; var jetons := 0; var jetons_max := 2; var calme := false; var sauve_pos := false; var vivant := true; var expo := 1.0
+var dome: Rendu.Dome; var heros: Heros; var cam: Cam; var env: Environment; var soleil: DirectionalLight3D; var ciel: ShaderMaterial; var c_poussiere := Color(.50, .45, .38); var y_mort := -60.0; var gardes: Array = []; var jetons := 0; var jetons_max := 2; var calme := false; var sauve_pos := false; var vivant := true; var expo := 1.0
 func monde(amb: Color, amb_e: float, brume: Color, densite: float, sol_dir: Vector3, sol_c: Color, sol_e: float) -> void:
 	G.niveau = self; var w := WorldEnvironment.new(); env = Environment.new(); env.background_mode = Environment.BG_SKY; var s := Sky.new(); ciel = ShaderMaterial.new(); ciel.shader = load("res://shaders/ciel.gdshader"); ciel.set_shader_parameter("pano", load("res://assets/tex/ciel_d.jpg")); s.sky_material = ciel; s.radiance_size = Sky.RADIANCE_SIZE_64; s.process_mode = Sky.PROCESS_MODE_QUALITY; env.sky = s
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = amb; env.ambient_light_energy = amb_e; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_white = 5.0
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR;  env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_white = 5.0
 	env.fog_enabled = densite > 0; env.fog_light_color = brume; env.fog_density = densite; env.fog_sky_affect = 0.0; env.glow_enabled = true; env.glow_intensity = .55; env.glow_strength = 1.0; env.glow_bloom = .04; env.glow_hdr_threshold = 1.05; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.05; env.adjustment_saturation = 1.04; w.environment = env; add_child(w)
-	soleil = DirectionalLight3D.new(); add_child(soleil); soleil.look_at_from_position(sol_dir, Vector3.ZERO); soleil.light_color = sol_c; soleil.light_energy = sol_e; soleil.shadow_enabled = true; soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; soleil.directional_shadow_max_distance = 70; soleil.shadow_blur = 1.2; soleil.directional_shadow_split_1 = .22; soleil.shadow_bias = .06; soleil.shadow_normal_bias = 1.6; lumiere(); qualite(int(G.rg.qualite))
+	dome = Rendu.Dome.new(env); add_child(dome); soleil = DirectionalLight3D.new(); add_child(soleil); soleil.look_at_from_position(sol_dir, Vector3.ZERO); soleil.light_color = sol_c; soleil.light_energy = sol_e; soleil.shadow_enabled = true; soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; soleil.directional_shadow_max_distance = 70; soleil.shadow_blur = 1.2; soleil.directional_shadow_split_1 = .22; soleil.directional_shadow_blend_splits = true; soleil.directional_shadow_fade_start = .72; soleil.shadow_bias = .06; soleil.shadow_normal_bias = 1.6; lumiere(); env.ambient_light_color = amb; env.ambient_light_energy = amb_e; qualite(int(G.rg.qualite))
 func soleils(d: Array) -> void: for i in 4: ciel.set_shader_parameter("s%d" % i, d[i])
+func ambiance(haut: Color, e_haut: float, bas: Color, e_bas: float, fond: Color, e_fond: float) -> void:
+	dome.suit = false; dome.haut.light_color = haut; dome.haut.light_energy = e_haut; dome.bas.light_color = bas; dome.bas.light_energy = e_bas; env.ambient_light_color = fond; env.ambient_light_energy = e_fond
 func lumiere() -> void: if env: env.tonemap_exposure = expo * float(G.rg.lumiere)
 func qualite(q: int) -> void:
 	if soleil: soleil.directional_shadow_max_distance = [38.0, 70.0, 110.0][q]
-	if env: env.glow_enabled = q > 0
+	if env: Rendu.regle(env, q); Rendu.contact(self, q)
 func fais_heros(p: Vector3, yaw: float) -> void:
 	heros = Heros.new(); heros.niveau = self; add_child(heros); heros.global_position = p; heros.rotation.y = yaw; heros.cap = yaw; heros.reset_physics_interpolation(); heros.sur = p; cam = Cam.new(); cam.cible = heros; add_child(cam); cam.place(yaw); heros.mort.connect(_mort)
 func _mort() -> void:

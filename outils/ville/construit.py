@@ -1,5 +1,5 @@
 """construit.py nom... | tout : fabrique <nom>.glb, <nom>_l.glb, <nom>_col.glb et met à jour ville_modules.json"""
-import sys,time;sys.path.insert(0,'/home/user/millionieme-hiver/outils/ville')
+import sys,time;sys.path.insert(0,'/home/user/jeu-mobile-evasion-prison-asgard/outils/ville')
 from kit import *
 import maisons;REG=dict(maisons.REG)
 for x in('monuments','petits'):

@@ -1,5 +1,5 @@
 """Chapitre II : drakkar céleste, ancre d'or, ailes, cristaux, flèches, tours de forge, colonnes, couronne d'éclats du héros"""
-import sys,math,random;sys.path.insert(0,'/home/user/millionieme-hiver/outils/decor')
+import sys,math,random;sys.path.insert(0,'/home/user/jeu-mobile-evasion-prison-asgard/outils/decor')
 import numpy as np
 from lib import *
 def bez(P,n):

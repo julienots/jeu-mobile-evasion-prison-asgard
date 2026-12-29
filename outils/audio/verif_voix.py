@@ -3,7 +3,7 @@ import sys,json,soundfile as sf,scipy.signal as S
 from faster_whisper import WhisperModel
 from difflib import SequenceMatcher
 import unicodedata,re
-W=WhisperModel('small',compute_type='int8',cpu_threads=2);A='/home/user/millionieme-hiver/jeu/assets/audio/';J=json.load(open(A+'voix.json'))
+W=WhisperModel('small',compute_type='int8',cpu_threads=2);A='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/audio/';J=json.load(open(A+'voix.json'))
 c=lambda t:re.sub(r'[^a-z ]','',unicodedata.normalize('NFD',t.lower()).replace("'",' '))
 for n,v in J.items():
     if len(sys.argv)>1 and n not in sys.argv[1].split(','): continue

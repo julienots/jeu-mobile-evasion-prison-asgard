@@ -1,5 +1,5 @@
 """Contrôle : faces à l'envers vues de dehors, UV2, surface unique, poids."""
-import sys;sys.path.insert(0,'/home/user/millionieme-hiver/outils/ville')
+import sys;sys.path.insert(0,'/home/user/jeu-mobile-evasion-prison-asgard/outils/ville')
 from kit import *
 from mathutils.bvhtree import BVHTree
 J=json.load(open(OUT+'ville_modules.json'));rg=np.random.default_rng(2);tot=0;L=sys.argv[1:] or list(J)

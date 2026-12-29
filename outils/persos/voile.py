@@ -4,7 +4,7 @@ import bpy, sys, os, json, math, numpy as np
 from scipy.spatial import cKDTree
 from scipy.ndimage import map_coordinates, gaussian_filter, zoom
 from PIL import Image
-PV='/opt/tk/pv/'; OUT='/home/user/millionieme-hiver/jeu/assets/chars/'; TMP='/tmp/claude-0/s/964121020925/scratchpad/d/'; PHC='/opt/tk/phc/'
+PV='/opt/tk/pv/'; OUT='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/chars/'; TMP='/tmp/claude-0/s/964121020925/scratchpad/d/'; PHC='/opt/tk/phc/'
 rng=np.random.default_rng(23)
 bpy.ops.wm.open_mainfile(filepath=PV+'vrai.blend'); arm=bpy.data.objects['Armature']; O=bpy.data.objects['vrai']; VO=bpy.data.objects['voile']
 nv=len(O.data.vertices); BV=np.empty(nv*3); O.data.vertices.foreach_get('co',BV); BV=BV.reshape(-1,3); BN=np.empty(nv*3); O.data.vertices.foreach_get('normal',BN); BN=BN.reshape(-1,3); KD=cKDTree(BV)

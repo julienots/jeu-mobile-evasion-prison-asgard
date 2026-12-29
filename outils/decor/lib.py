@@ -3,7 +3,7 @@ import bpy,math,random,json,os
 import numpy as np
 from mathutils import Vector,Matrix,noise
 from mathutils.bvhtree import BVHTree
-OUT='/home/user/millionieme-hiver/jeu/assets/env/';TEX='/home/user/millionieme-hiver/jeu/assets/tex/';PREV='/tmp/claude-0/s/964121020925/scratchpad/decor/'
+OUT='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/env/';TEX='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/tex/';PREV='/tmp/claude-0/s/964121020925/scratchpad/decor/'
 TAU=math.tau
 def gd(v):return [round(v[0],3),round(v[2],3),round(-v[1],3)]      # blender -> godot
 def reset():bpy.ops.wm.read_factory_settings(use_empty=True)

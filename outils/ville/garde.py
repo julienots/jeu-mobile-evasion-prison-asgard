@@ -1,6 +1,6 @@
 """Après construction : remet les points, emprises et collisions d'origine (le jeu s'appuie dessus). Référence : version 1.2.0 du dépôt."""
 import json,subprocess,sys
-R='/home/user/millionieme-hiver/';E='jeu/assets/env/';J=R+E+'ville_modules.json';REF='c602fdc'
+R='/home/user/jeu-mobile-evasion-prison-asgard/';E='jeu/assets/env/';J=R+E+'ville_modules.json';REF='c602fdc'
 a=json.loads(subprocess.check_output(['git','-C',R,'show',f'{REF}:{E}ville_modules.json']));n=json.load(open(J))
 for k,v in a.items():
     if k.startswith('v_pin') or k not in n:continue

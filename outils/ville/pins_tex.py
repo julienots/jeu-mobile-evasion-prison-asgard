@@ -4,7 +4,7 @@ import math,random,sys
 import numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage as ndi
-TEX='/home/user/millionieme-hiver/jeu/assets/tex/';S='/tmp/claude-0/s/964121020925/scratchpad/lotc/'
+TEX='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/tex/';S='/tmp/claude-0/s/964121020925/scratchpad/lotc/'
 G=2048;F=512                       # taille de dessin, taille finale
 def rameau(seed,dens=1.,large=.40,neige=.8,mort=False):
     r=random.Random(seed);sh=Image.new('L',(G,G),0);wo=Image.new('L',(G,G),0);al=Image.new('L',(G,G),0);sn=Image.new('L',(G,G),0);ht=Image.new('L',(G,G),0)

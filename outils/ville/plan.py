@@ -1,7 +1,7 @@
 """Plan de la ville : hauteurs, rues, bâtiments, lieux. Sorties : ville.json, ville_sol.png. x=est, z=sud, y=haut."""
 import numpy as np, json, math, random, base64, os, sys
 from PIL import Image
-J='/home/user/millionieme-hiver/jeu/assets/'; R=random.Random(77); rng=np.random.default_rng(5)
+J='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/'; R=random.Random(77); rng=np.random.default_rng(5)
 N=385; PAS=4.0; D=(N-1)*PAS/2
 def bruit(X,Z,e,s):
     r=np.random.default_rng(s); G=r.random((64,64)); x=X/e+31.3; z=Z/e+17.7; i=np.floor(x).astype(int); j=np.floor(z).astype(int); f=x-i; g=z-j; f=f*f*(3-2*f); g=g*g*(3-2*g); a=lambda p,q:G[(j+q)%64,(i+p)%64]

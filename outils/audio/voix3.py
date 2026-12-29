@@ -3,7 +3,7 @@ brut : plusieurs prises par réplique, la mieux comprise par transcription est g
 import json,sys,os,re,unicodedata,zlib,numpy as np,scipy.signal as S,soundfile as sf
 import dsp,voix; from dsp import *; from voix import shift,chuchote,eq,pad,lent
 from difflib import SequenceMatcher
-T3=json.load(open('/home/user/millionieme-hiver/jeu/assets/textes3.json'));B3='/opt/tk/voix/brut3/';os.makedirs(B3,exist_ok=True)
+T3=json.load(open('/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/textes3.json'));B3='/opt/tk/voix/brut3/';os.makedirs(B3,exist_ok=True)
 VO={'aube':'F3','halvar':'M4','liv':'F4','enfant':'F2','maud':'F2','orm':'M3','vieux':'M1','vieille':'F5','femme':'F5','homme':'M1','garde':'M2','fin':'M5'}
 VI={'aube':.76,'halvar':.84,'liv':.84,'enfant':.95,'maud':.80,'orm':.84,'vieux':.74,'vieille':.70,'femme':.84,'homme':.86,'garde':.80,'fin':.70}
 # scène : (vitesse x, demi-tons, effort -1 murmure .. +1 crié)

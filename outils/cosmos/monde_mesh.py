@@ -1,7 +1,7 @@
 """monde.glb (sphère bosselée, 2 niveaux) et monde_eclats.glb (40 morceaux de croûte + coeur). Position d'origine rangée dans UV/UV2 (repère Godot)."""
 import bpy,bmesh,math,numpy as np,random,sys
 from mathutils import Vector,noise
-OUT='/home/user/millionieme-hiver/jeu/assets/env/'
+OUT='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/env/'
 def reset(): bpy.ops.wm.read_factory_settings(use_empty=True)
 def dep(d):
     v=Vector(d);return 1+.030*(noise.fractal(v*2.2,1,2.,4))+.018*abs(noise.fractal(v*5+Vector((9,3,1)),1,2.,3))-.010*max(0,noise.noise(v*3.1+Vector((4,4,4))))

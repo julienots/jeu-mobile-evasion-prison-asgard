@@ -1,6 +1,6 @@
 import bpy, math, os, numpy as np
 from mathutils import Vector, Matrix
-SRC='/opt/tk/src/'; OUT='/home/user/millionieme-hiver/jeu/assets/chars/'; PV='/opt/tk/pv/'; os.makedirs(PV,exist_ok=True); os.makedirs(OUT,exist_ok=True)
+SRC='/opt/tk/src/'; OUT='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/chars/'; PV='/opt/tk/pv/'; os.makedirs(PV,exist_ok=True); os.makedirs(OUT,exist_ok=True)
 def reset(): bpy.ops.wm.read_factory_settings(use_empty=True)
 def imp(p): 
     b=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=p); return [o for o in bpy.data.objects if o not in b]

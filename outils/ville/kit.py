@@ -1,6 +1,6 @@
 """Constructeur des modules de la ville. Blender : Z haut, +Y = façade (-Z Godot). Une surface, couche dans UV2.x, hasard dans UV2.y."""
 import sys,math,random,os,json
-sys.path.insert(0,'/home/user/millionieme-hiver/outils/decor')
+sys.path.insert(0,'/home/user/jeu-mobile-evasion-prison-asgard/outils/decor')
 import bpy,numpy as np
 from mathutils import Vector as Vec,Matrix
 from lib import bake_ao,ico,tris,OUT,reset

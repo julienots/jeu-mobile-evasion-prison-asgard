@@ -2,7 +2,7 @@
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-P='/opt/tk/ph/tex/';O='/home/user/millionieme-hiver/jeu/assets/tex/';N=1024
+P='/opt/tk/ph/tex/';O='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/tex/';N=1024
 def load(n,g=False):
     a=np.asarray(Image.open(P+n).convert('L' if g else 'RGB').resize((N,N),Image.LANCZOS)).astype(np.float32)/255;return a
 def save(n,a,q=88):Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(O+n+'.jpg',quality=q,subsampling=0)

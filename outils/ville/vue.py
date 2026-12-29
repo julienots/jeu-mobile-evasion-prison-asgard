@@ -1,6 +1,6 @@
 """Planche : vue.py sortie W H spp nom[:x:y:rot] ... [--cam x,y,z --but x,y,z --fov f] ; range les modules et rend en Cycles avec les tableaux de textures"""
 import sys,math,bpy
-sys.path.insert(0,'/home/user/millionieme-hiver/outils/decor')
+sys.path.insert(0,'/home/user/jeu-mobile-evasion-prison-asgard/outils/decor')
 from lib import OUT,TEX
 from mathutils import Vector
 T='/tmp/claude-0/s/964121020925/scratchpad/ville/'

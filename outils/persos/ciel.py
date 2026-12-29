@@ -20,4 +20,4 @@ def stars(n,lo_,hi,sig,seed):
 im+=stars(42000,.05,.9,0,1)*.8+stars(2600,1.5,16,.75,2)+stars(130,40,260,1.5,5)+stars(130,40,260,9,5)*.8
 im=np.clip(im,0,None); im=1-np.exp(-im*1.35); im=np.clip(im,0,1)**(1/2.2)
 im+= (r.random(im.shape)-.5)/255*1.5
-Image.fromarray((np.clip(im,0,1)*255).astype(np.uint8)).save('/home/user/millionieme-hiver/jeu/assets/tex/ciel_d.jpg',quality=93); Image.fromarray((np.clip(im,0,1)*255).astype(np.uint8)).resize((1400,700)).save('/opt/tk/pv/ciel.png')
+Image.fromarray((np.clip(im,0,1)*255).astype(np.uint8)).save('/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/tex/ciel_d.jpg',quality=93); Image.fromarray((np.clip(im,0,1)*255).astype(np.uint8)).resize((1400,700)).save('/opt/tk/pv/ciel.png')

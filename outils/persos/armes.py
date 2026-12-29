@@ -10,7 +10,7 @@ def fin(L,name,mats):
     m.uv_layers.new(name='UVMap'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.cube_project(cube_size=1.0); bpy.ops.object.mode_set(mode='OBJECT')
     ca=m.color_attributes.new('Col','BYTE_COLOR','POINT'); z=verts(O); nn=norms(O)
     for i in range(len(z)): k=.78+.22*nn[i][2]; ca.data[i].color=(k,k,k,1)
-    bpy.ops.object.select_all(action='DESELECT'); O.select_set(True); bpy.ops.export_scene.gltf(filepath='/home/user/millionieme-hiver/jeu/assets/chars/'+name+'.glb',use_selection=True,export_animations=False,export_yup=True,export_vertex_color='ACTIVE',export_all_vertex_colors=False)
+    bpy.ops.object.select_all(action='DESELECT'); O.select_set(True); bpy.ops.export_scene.gltf(filepath='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/chars/'+name+'.glb',use_selection=True,export_animations=False,export_yup=True,export_vertex_color='ACTIVE',export_all_vertex_colors=False)
     render(PV+name+'.png',[((1.5,-3,.6),(0,0,.2),45)],(500,400),8); print(name,len(m.polygons)); bpy.data.objects.remove(O)
 c=lambda r,z,n=24,t=.01,x=0,y=0: tube([(x+math.cos(a)*r,y+math.sin(a)*r,z) for a in np.linspace(0,2*math.pi,n+1)],[t]*(n+1),8,cap=False)
 # lance (axe Z, prise à 0) : hampe, viroles, fer en feuille avec anneau brisé

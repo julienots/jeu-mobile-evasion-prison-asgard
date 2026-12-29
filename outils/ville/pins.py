@@ -1,9 +1,9 @@
 """Épicéas enneigés : v_pin_1..4 (rameaux en cartes pliées, coussins de neige en surépaisseur) et leur vue lointaine cuite dans la moitié droite de tex/ville_pin.png.
 COLOR : R ombre propre, V balancement, B hasard, A genre (0 écorce, .5 rameau, 1 coussin de neige). Lancer pins_tex.py avant."""
-import sys,json;sys.path.insert(0,'/home/user/millionieme-hiver/outils/ville')
+import sys,json;sys.path.insert(0,'/home/user/jeu-mobile-evasion-prison-asgard/outils/ville')
 from kit import *
 from PIL import Image
-TEX='/home/user/millionieme-hiver/jeu/assets/tex/';S='/tmp/claude-0/s/964121020925/scratchpad/lotc/';J=OUT+'ville_modules.json'
+TEX='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/tex/';S='/tmp/claude-0/s/964121020925/scratchpad/lotc/';J=OUT+'ville_modules.json'
 class A:
     def __init__(s,seed):s.V=[];s.N=[];s.C=[];s.F=[];s.U=[];s.r=random.Random(seed)
     def p(s,v,n,c):s.V.append(tuple(v));s.N.append(tuple(Vec(n).normalized()));s.C.append(c);return len(s.V)-1

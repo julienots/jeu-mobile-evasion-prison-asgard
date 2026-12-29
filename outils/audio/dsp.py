@@ -1,6 +1,6 @@
 """Boîte à outils de synthèse du Millionième Hiver. Tout est généré, aucun échantillon externe."""
 import numpy as np, scipy.signal as S, soundfile as sf, os, subprocess
-SR=44100; OUT='/home/user/millionieme-hiver/jeu/assets/audio/'
+SR=44100; OUT='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/audio/'
 rng=np.random.default_rng(1)
 def seed(n):
     global rng; rng=np.random.default_rng(n)

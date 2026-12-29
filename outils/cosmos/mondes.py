@@ -2,7 +2,7 @@
 python3 mondes.py [noms]"""
 import numpy as np,sys
 from PIL import Image
-OUT='/home/user/millionieme-hiver/jeu/assets/tex/';W,H=2048,1024
+OUT='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/tex/';W,H=2048,1024
 def hsh(i,j,k,s):
     n=(i*374761393+j*668265263+k*2147483647+s*1274126177).astype(np.int64)&0xffffffff;n=((n^(n>>13))*1274126177)&0xffffffff;return ((n^(n>>16))&0xffffff)/16777215.
 def vn(p,s=0):

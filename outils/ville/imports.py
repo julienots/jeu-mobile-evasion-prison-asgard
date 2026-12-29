@@ -1,6 +1,6 @@
 """Écrit les .import des tableaux de textures (Texture2DArray, 8 tranches)."""
 for k in('d','n','arm'):
-    open(f'/home/user/millionieme-hiver/jeu/assets/tex/ville_{k}.png.import','w').write(f'''[remap]
+    open(f'/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/tex/ville_{k}.png.import','w').write(f'''[remap]
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"

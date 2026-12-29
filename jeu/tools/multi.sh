@@ -1,6 +1,6 @@
 #!/bin/bash
 # multi.sh sortie.jpg colonnes "args1" "args2" ... : prises en parallèle (3 max)
-o=$1; c=$2; shift 2; i=0; rm -f /tmp/mm_*; for a in "$@"; do i=$((i+1)); (eval "COL=9 bash /home/user/millionieme-hiver/jeu/tools/vue.sh /tmp/mm_$i $a") & [ $((i%3)) = 0 ] && wait; done; wait
+o=$1; c=$2; shift 2; i=0; rm -f /tmp/mm_*; for a in "$@"; do i=$((i+1)); (eval "COL=9 bash \"\$(dirname \"\$0\")/vue.sh\" /tmp/mm_$i $a") & [ $((i%3)) = 0 ] && wait; done; wait
 python3 - $o $c <<'P'
 import sys,glob
 from PIL import Image

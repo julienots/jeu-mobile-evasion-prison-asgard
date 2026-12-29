@@ -1,7 +1,7 @@
 """Contrôle technique : pics, attaque, écrêtage, raccords de boucle."""
 import glob,os,numpy as np,soundfile as sf
 from voir import load
-A='/home/user/millionieme-hiver/jeu/assets/audio/';pb=[];tot=0;L={}
+A='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/audio/';pb=[];tot=0;L={}
 for p in sorted(glob.glob(A+'*.*')):
     n=os.path.basename(p)
     if not n.endswith(('.wav','.ogg')): continue

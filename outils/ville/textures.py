@@ -2,7 +2,7 @@
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-O='/home/user/millionieme-hiver/jeu/assets/tex/';N=1024
+O='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/tex/';N=1024
 yy,xx=np.mgrid[:N,:N].astype(np.float32)/N
 def fft(seed,beta=2.2,lo=1,hi=512,aniso=(1,1)):
     r=np.random.default_rng(seed);f=np.fft.fft2(r.normal(size=(N,N)));k=np.fft.fftfreq(N)*N;kx,ky=np.meshgrid(k*aniso[0],k*aniso[1])

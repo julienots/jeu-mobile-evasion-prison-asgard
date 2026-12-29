@@ -2,7 +2,7 @@
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter
-OUT='/home/user/millionieme-hiver/jeu/assets/chars/'; P='/opt/tk/phc/'; S=512
+OUT='/home/user/jeu-mobile-evasion-prison-asgard/jeu/assets/chars/'; P='/opt/tk/phc/'; S=512
 def raccord(a,m=64):
     """rend l'image répétable par fondu des bords"""
     n=a.shape[0]; b=a[:n-m,:n-m].copy(); w=np.linspace(0,1,m); b[:,:m]=a[:n-m,:m]*w+a[:n-m,n-m:]*(1-w); c=b.copy(); t=a[n-m:,:n-m]; c[:m]=b[:m]*w[:,None]+t*(1-w)[:,None]; return c

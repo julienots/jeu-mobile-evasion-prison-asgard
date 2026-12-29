@@ -1,6 +1,6 @@
 """Planche contact de tous les modules : une vignette par module (+ version lointaine si --loin, collision si --col)."""
 import sys,os,json,math,bpy
-sys.path.insert(0,'/home/user/millionieme-hiver/outils/ville');import vue
+sys.path.insert(0,'/home/user/jeu-mobile-evasion-prison-asgard/outils/ville');import vue
 from vue import *
 from PIL import Image,ImageDraw,ImageFont
 suf='_l' if '--loin' in sys.argv else '_col' if '--col' in sys.argv else '';W,H,COL=(400,340,7) if not suf else (230,200,11);J=json.load(open(OUT+'ville_modules.json'));L=[a for a in sys.argv[1:] if a[0]!='-'] or [k for k in J if not k.startswith("v_pin")];V=[]

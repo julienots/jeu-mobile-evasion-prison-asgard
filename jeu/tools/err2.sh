@@ -1,0 +1,1 @@
+cd "$(dirname "$0")/.."; timeout 170 godot --headless --path . res://tools/charge2.tscn 2>&1 | grep -A1 "SCRIPT ERROR\|SHADER ERROR" | paste - - - | sed 's/ \+/ /g;s/GDScript::reload//;s/SCRIPT ERROR: //' | cut -c1-240 | sort -u | grep -v "Could not\|has no value type" | head -${1:-40}

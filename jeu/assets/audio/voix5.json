@@ -1,0 +1,30 @@
+{
+ "ult_million": {
+  "fichier": "voix_ult_million.wav",
+  "duree": 6.32,
+  "parole": 4.792,
+  "role": "lueur",
+  "texte": "Tu as retenu ce coup un million d'années. Lâche-le."
+ },
+ "ult_etoiles": {
+  "fichier": "voix_ult_etoiles.wav",
+  "duree": 7.06,
+  "parole": 4.982,
+  "role": "lueur",
+  "texte": "Elles sont mortes de ta main. Elles t'obéissent encore."
+ },
+ "ult_arret": {
+  "fichier": "voix_ult_arret.wav",
+  "duree": 5.38,
+  "parole": 3.449,
+  "role": "lueur",
+  "texte": "Le temps t'a tenu. À toi de le tenir."
+ },
+ "ult_montagne": {
+  "fichier": "voix_ult_montagne.wav",
+  "duree": 5.38,
+  "parole": 3.467,
+  "role": "lueur",
+  "texte": "Ils t'ont fait montagne. Montre-leur."
+ }
+}

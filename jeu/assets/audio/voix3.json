@@ -1,0 +1,632 @@
+{
+ "g1_a": {
+  "fichier": "voix_g1_a.wav",
+  "duree": 5.64,
+  "parole": 4.028,
+  "role": "aube",
+  "texte": "Je t'ai ramené. Je ne savais plus où aller."
+ },
+ "g1_b": {
+  "fichier": "voix_g1_b.wav",
+  "duree": 7.26,
+  "parole": 5.778,
+  "role": "aube",
+  "texte": "Il restait une étoile. Une seule. Et dessous, une ville."
+ },
+ "g1_c": {
+  "fichier": "voix_g1_c.wav",
+  "duree": 7.92,
+  "parole": 6.105,
+  "role": "aube",
+  "texte": "Ils ont survécu à tes mondes. Personne ne leur a dit que c'était toi."
+ },
+ "g1_d": {
+  "fichier": "voix_g1_d.wav",
+  "duree": 5.58,
+  "parole": 4.012,
+  "role": "aube",
+  "texte": "Ils ont seulement senti que la pierre était tiède."
+ },
+ "g1_e": {
+  "fichier": "voix_g1_e.wav",
+  "duree": 1.22,
+  "parole": 1.14,
+  "role": "liv",
+  "texte": "Bonne nuit, Pierre."
+ },
+ "g1_f": {
+  "fichier": "voix_g1_f.wav",
+  "duree": 4.86,
+  "parole": 2.682,
+  "role": "halvar",
+  "texte": "Reculez. Tous. Ce n'est pas un rocher."
+ },
+ "g1_g": {
+  "fichier": "voix_g1_g.wav",
+  "duree": 3.54,
+  "parole": 1.25,
+  "role": "halvar",
+  "texte": "C'est lui. C'est la Fin."
+ },
+ "m1_a": {
+  "fichier": "voix_m1_a.wav",
+  "duree": 5.36,
+  "parole": 3.983,
+  "role": "aube",
+  "texte": "Doucement. Ils ont peur. Ils ont raison."
+ },
+ "m1_b": {
+  "fichier": "voix_m1_b.wav",
+  "duree": 5.62,
+  "parole": 3.761,
+  "role": "aube",
+  "texte": "Monte. Il faut que tu voies ce que tu fais."
+ },
+ "m1_c": {
+  "fichier": "voix_m1_c.wav",
+  "duree": 5.18,
+  "parole": 3.133,
+  "role": "aube",
+  "texte": "Regarde les fenêtres. Une par une."
+ },
+ "m1_d": {
+  "fichier": "voix_m1_d.wav",
+  "duree": 6.66,
+  "parole": 4.825,
+  "role": "aube",
+  "texte": "Ils vivaient de ta chaleur. Et tu viens de te lever."
+ },
+ "m1_e": {
+  "fichier": "voix_m1_e.wav",
+  "duree": 7.68,
+  "parole": 6.164,
+  "role": "aube",
+  "texte": "Le foyer est mort depuis longtemps. Mais il a de la place pour toi."
+ },
+ "m1_f": {
+  "fichier": "voix_m1_f.wav",
+  "duree": 6.58,
+  "parole": 5.185,
+  "role": "aube",
+  "texte": "Ta main. La pierre l'a reprise. C'est le prix, je crois."
+ },
+ "m1_g": {
+  "fichier": "voix_m1_g.wav",
+  "duree": 1.94,
+  "parole": 1.947,
+  "role": "liv",
+  "texte": "T'es parti, Pierre. J'ai eu froid."
+ },
+ "m2_a": {
+  "fichier": "voix_m2_a.wav",
+  "duree": 7.06,
+  "parole": 5.441,
+  "role": "aube",
+  "texte": "Le Port gèle. Les chaînes cassent. Il y a des gens à bord."
+ },
+ "m2_b": {
+  "fichier": "voix_m2_b.wav",
+  "duree": 3.5,
+  "parole": 3.28,
+  "role": "homme",
+  "texte": "Le quai lâche ! Il y a deux navires ! Deux !"
+ },
+ "m2_c": {
+  "fichier": "voix_m2_c.wav",
+  "duree": 5.42,
+  "parole": 3.966,
+  "role": "aube",
+  "texte": "Tu n'as qu'un bras de libre. Choisis. Choisis vite."
+ },
+ "g2_a": {
+  "fichier": "voix_g2_a.wav",
+  "duree": 3.54,
+  "parole": 2.182,
+  "role": "aube",
+  "texte": "Ils étaient quarante sur l'autre."
+ },
+ "g2_b": {
+  "fichier": "voix_g2_b.wav",
+  "duree": 3.82,
+  "parole": 3.733,
+  "role": "femme",
+  "texte": "Mon frère était dedans. Vous l'avez regardé tomber."
+ },
+ "g2_c": {
+  "fichier": "voix_g2_c.wav",
+  "duree": 7.2,
+  "parole": 5.712,
+  "role": "aube",
+  "texte": "Tu en as éteint des milliards. Pourquoi ces quarante-là te font mal ?"
+ },
+ "m2_d": {
+  "fichier": "voix_m2_d.wav",
+  "duree": 3.94,
+  "parole": 2.646,
+  "role": "aube",
+  "texte": "Allume. Pour ceux qui restent."
+ },
+ "m3_a": {
+  "fichier": "voix_m3_a.wav",
+  "duree": 7.06,
+  "parole": 7.007,
+  "role": "maud",
+  "texte": "N'approchez pas de la serre. Ou approchez. De toute façon, je ne peux pas vous arrêter."
+ },
+ "m3_b": {
+  "fichier": "voix_m3_b.wav",
+  "duree": 4.84,
+  "parole": 4.953,
+  "role": "maud",
+  "texte": "C'est une bouture des Vergers. Le dernier arbre de tous les mondes."
+ },
+ "m3_c": {
+  "fichier": "voix_m3_c.wav",
+  "duree": 4.72,
+  "parole": 4.74,
+  "role": "maud",
+  "texte": "Ma fille l'arrosait. C'était son jardin, celui que vous avez cueilli."
+ },
+ "m3_d": {
+  "fichier": "voix_m3_d.wav",
+  "duree": 7.52,
+  "parole": 5.827,
+  "role": "aube",
+  "texte": "Le Froid arrive. Ce sont ceux qu'il a pris. Ils cherchent quelqu'un de chaud."
+ },
+ "m3_e": {
+  "fichier": "voix_m3_e.wav",
+  "duree": 2.44,
+  "parole": 2.526,
+  "role": "maud",
+  "texte": "Tenez la porte. Je tiens l'arbre."
+ },
+ "m3_f": {
+  "fichier": "voix_m3_f.wav",
+  "duree": 6.46,
+  "parole": 6.602,
+  "role": "maud",
+  "texte": "Il a une feuille. Prenez-la. Non, je ne vous pardonne pas. Prenez-la quand même."
+ },
+ "m4_a": {
+  "fichier": "voix_m4_a.wav",
+  "duree": 3.88,
+  "parole": 3.024,
+  "role": "orm",
+  "texte": "La tour de coulée penche ! Ils sont vingt là-dedans !"
+ },
+ "m4_b": {
+  "fichier": "voix_m4_b.wav",
+  "duree": 3.0,
+  "parole": 2.218,
+  "role": "orm",
+  "texte": "Tiens-la ! Encore ! Ils sortent !"
+ },
+ "m4_c": {
+  "fichier": "voix_m4_c.wav",
+  "duree": 6.66,
+  "parole": 4.945,
+  "role": "halvar",
+  "texte": "Mon père fondait des cloches pour les enfants. Tu l'as laissé dans la boue."
+ },
+ "m4_d": {
+  "fichier": "voix_m4_d.wav",
+  "duree": 6.58,
+  "parole": 4.292,
+  "role": "halvar",
+  "texte": "Tu réchauffes des mains que tu as vidées. Tu appelles ça comment ?"
+ },
+ "g3_a": {
+  "fichier": "voix_g3_a.wav",
+  "duree": 2.5,
+  "parole": 2.265,
+  "role": "liv",
+  "texte": "Arrête ! Il est cassé, tu vois pas ?"
+ },
+ "g3_b": {
+  "fichier": "voix_g3_b.wav",
+  "duree": 3.48,
+  "parole": 0.812,
+  "role": "halvar",
+  "texte": "Pousse-toi, Liv."
+ },
+ "g3_c": {
+  "fichier": "voix_g3_c.wav",
+  "duree": 1.2,
+  "parole": 1.022,
+  "role": "liv",
+  "texte": "Non. C'est ma pierre."
+ },
+ "g3_d": {
+  "fichier": "voix_g3_d.wav",
+  "duree": 6.58,
+  "parole": 4.254,
+  "role": "halvar",
+  "texte": "Il t'a pris tes parents, petite. Demande-lui. Demande-lui donc."
+ },
+ "g3_e": {
+  "fichier": "voix_g3_e.wav",
+  "duree": 3.22,
+  "parole": 3.076,
+  "role": "liv",
+  "texte": "Je sais. Je l'ai toujours su. Il est chaud quand même."
+ },
+ "g4_a": {
+  "fichier": "voix_g4_a.wav",
+  "duree": 3.18,
+  "parole": 2.17,
+  "role": "aube",
+  "texte": "Tu la sens ? Elle baisse."
+ },
+ "g4_b": {
+  "fichier": "voix_g4_b.wav",
+  "duree": 6.12,
+  "parole": 4.804,
+  "role": "aube",
+  "texte": "C'était la dernière. Après elle, il n'y a plus de matin."
+ },
+ "g4_c": {
+  "fichier": "voix_g4_c.wav",
+  "duree": 5.5,
+  "parole": 4.349,
+  "role": "aube",
+  "texte": "Je suis née d'un soleil. Il faut bien rendre."
+ },
+ "g4_d": {
+  "fichier": "voix_g4_d.wav",
+  "duree": 8.16,
+  "parole": 7.354,
+  "role": "aube",
+  "texte": "Une nuit. Je peux tenir une nuit. Toi, trouve comment tenir les autres."
+ },
+ "g4_e": {
+  "fichier": "voix_g4_e.wav",
+  "duree": 8.16,
+  "parole": 7.16,
+  "role": "aube",
+  "texte": "Ne me regarde pas brûler. Regarde-les, eux. Ils ont levé la tête."
+ },
+ "m5_a": {
+  "fichier": "voix_m5_a.wav",
+  "duree": 4.62,
+  "parole": 2.871,
+  "role": "halvar",
+  "texte": "Elle est morte pour toi. Comme tout le monde."
+ },
+ "m5_b": {
+  "fichier": "voix_m5_b.wav",
+  "duree": 3.56,
+  "parole": 1.497,
+  "role": "halvar",
+  "texte": "Viens chercher ce que tu dois."
+ },
+ "m5_c": {
+  "fichier": "voix_m5_c.wav",
+  "duree": 6.16,
+  "parole": 3.673,
+  "role": "halvar",
+  "texte": "Relève-toi ! Je n'ai pas attendu un million d'hivers pour ça !"
+ },
+ "m5_d": {
+  "fichier": "voix_m5_d.wav",
+  "duree": 3.78,
+  "parole": 1.896,
+  "role": "halvar",
+  "texte": "Sonne, père. Sonne pour lui."
+ },
+ "g5_a": {
+  "fichier": "voix_g5_a.wav",
+  "duree": 4.56,
+  "parole": 2.364,
+  "role": "halvar",
+  "texte": "Fais-le. Tu sais faire. Fais-le !"
+ },
+ "g5_b": {
+  "fichier": "voix_g5_b.wav",
+  "duree": 2.56,
+  "parole": 1.022,
+  "role": "halvar",
+  "texte": "Pourquoi tu me le rends ?"
+ },
+ "g5_c": {
+  "fichier": "voix_g5_c.wav",
+  "duree": 7.42,
+  "parole": 5.985,
+  "role": "halvar",
+  "texte": "Il reste une nuit de lumière. Après, le noir. Tu le savais en montant ici."
+ },
+ "g5_d": {
+  "fichier": "voix_g5_d.wav",
+  "duree": 5.82,
+  "parole": 3.71,
+  "role": "halvar",
+  "texte": "Tu vas te rasseoir. C'est ça. Tu vas te rasseoir."
+ },
+ "m6_a": {
+  "fichier": "voix_m6_a.wav",
+  "duree": 4.68,
+  "parole": 4.679,
+  "role": "vieux",
+  "texte": "Laissez-le passer. Laissez passer la pierre."
+ },
+ "m6_b": {
+  "fichier": "voix_m6_b.wav",
+  "duree": 4.44,
+  "parole": 4.334,
+  "role": "femme",
+  "texte": "Mon frère s'appelait Aksel. Je voulais que vous le sachiez."
+ },
+ "m6_c": {
+  "fichier": "voix_m6_c.wav",
+  "duree": 2.6,
+  "parole": 2.668,
+  "role": "maud",
+  "texte": "L'arbre a deux feuilles, maintenant."
+ },
+ "m6_d": {
+  "fichier": "voix_m6_d.wav",
+  "duree": 3.56,
+  "parole": 3.147,
+  "role": "orm",
+  "texte": "On a gardé tes chaînes. Personne n'osait te le dire."
+ },
+ "g6_a": {
+  "fichier": "voix_g6_a.wav",
+  "duree": 1.68,
+  "parole": 1.64,
+  "role": "liv",
+  "texte": "Tu repars dans la pierre ?"
+ },
+ "g6_b": {
+  "fichier": "voix_g6_b.wav",
+  "duree": 0.92,
+  "parole": 0.806,
+  "role": "liv",
+  "texte": "Tu auras froid ?"
+ },
+ "g6_c": {
+  "fichier": "voix_g6_c.wav",
+  "duree": 6.46,
+  "parole": 4.744,
+  "role": "fin",
+  "texte": "Non. Dors."
+ },
+ "g6_d": {
+  "fichier": "voix_g6_d.wav",
+  "duree": 3.06,
+  "parole": 1.237,
+  "role": "halvar",
+  "texte": "Qui ferme la dernière ?"
+ },
+ "g6_e": {
+  "fichier": "voix_g6_e.wav",
+  "duree": 4.78,
+  "parole": 2.034,
+  "role": "fin",
+  "texte": "Moi."
+ },
+ "g6_f": {
+  "fichier": "voix_g6_f.wav",
+  "duree": 2.36,
+  "parole": 2.67,
+  "role": "vieille",
+  "texte": "Encore un hiver, Pierre."
+ },
+ "g6_g": {
+  "fichier": "voix_g6_g.wav",
+  "duree": 3.84,
+  "parole": 3.79,
+  "role": "vieille",
+  "texte": "J'ai compté. C'est le millionième."
+ },
+ "a1_a": {
+  "fichier": "voix_a1_a.wav",
+  "duree": 9.4,
+  "parole": 9.206,
+  "role": "vieux",
+  "texte": "Ma femme dort dehors, sur le banc. Portez-la au foyer, vous qui êtes chaud. Je n'ai plus les bras."
+ },
+ "a1_b": {
+  "fichier": "voix_a1_b.wav",
+  "duree": 8.32,
+  "parole": 8.267,
+  "role": "vieux",
+  "texte": "Elle ne se réveillera pas, hein. Je sais. Je voulais juste qu'elle soit près du feu."
+ },
+ "a2_a": {
+  "fichier": "voix_a2_a.wav",
+  "duree": 6.64,
+  "parole": 6.554,
+  "role": "femme",
+  "texte": "Mon petit a perdu trois billes. Des vraies, d'avant. Il dit qu'il ne partira pas sans elles."
+ },
+ "a2_b": {
+  "fichier": "voix_a2_b.wav",
+  "duree": 5.06,
+  "parole": 4.978,
+  "role": "femme",
+  "texte": "Merci. Il est parti ce matin. Je vais les mettre avec lui."
+ },
+ "a3_a": {
+  "fichier": "voix_a3_a.wav",
+  "duree": 6.78,
+  "parole": 6.702,
+  "role": "homme",
+  "texte": "Je tiens la lampe du col pour ceux qui arrivent. Personne n'arrive. Vous voulez bien l'allumer ?"
+ },
+ "a3_b": {
+  "fichier": "voix_a3_b.wav",
+  "duree": 5.92,
+  "parole": 5.931,
+  "role": "homme",
+  "texte": "Personne n'est venu depuis neuf hivers. Mais si la lampe est éteinte, alors c'est sûr."
+ },
+ "a4_a": {
+  "fichier": "voix_a4_a.wav",
+  "duree": 8.88,
+  "parole": 9.117,
+  "role": "maud",
+  "texte": "Ma fille a gravé son nom sur quatre arbres des Vergers. On en a fait des poutres. Aidez-moi à les retrouver."
+ },
+ "a4_b": {
+  "fichier": "voix_a4_b.wav",
+  "duree": 5.22,
+  "parole": 5.988,
+  "role": "maud",
+  "texte": "Quatre fois son nom. Elle avait six ans. Elle écrivait le S à l'envers."
+ },
+ "a5_a": {
+  "fichier": "voix_a5_a.wav",
+  "duree": 6.66,
+  "parole": 6.265,
+  "role": "orm",
+  "texte": "Mon marteau est resté dans l'épave, au champ des drakkars. Mon fils aussi. Rapportez le marteau."
+ },
+ "a5_b": {
+  "fichier": "voix_a5_b.wav",
+  "duree": 5.32,
+  "parole": 4.737,
+  "role": "orm",
+  "texte": "Il l'avait encore dans la main ? Bon. Bon. Merci de me l'avoir dit."
+ },
+ "a6_a": {
+  "fichier": "voix_a6_a.wav",
+  "duree": 8.22,
+  "parole": 7.967,
+  "role": "garde",
+  "texte": "J'étais de garde le jour où tu es sorti. J'ai couru. Les autres sont restés. Rallume leurs lampes."
+ },
+ "a6_b": {
+  "fichier": "voix_a6_b.wav",
+  "duree": 7.96,
+  "parole": 7.863,
+  "role": "garde",
+  "texte": "Quatre lampes. Ils m'auraient traité de lâche. Ils auraient eu raison, et ils m'auraient gardé une place."
+ },
+ "a7_a": {
+  "fichier": "voix_a7_a.wav",
+  "duree": 2.6,
+  "parole": 2.558,
+  "role": "liv",
+  "texte": "On joue ? Tu comptes. Tu triches pas."
+ },
+ "a7_b": {
+  "fichier": "voix_a7_b.wav",
+  "duree": 4.78,
+  "parole": 4.716,
+  "role": "liv",
+  "texte": "Tu m'as trouvée. Mes parents, ils comptaient jusqu'à cent, et puis ils ont arrêté."
+ },
+ "a8_a": {
+  "fichier": "voix_a8_a.wav",
+  "duree": 7.44,
+  "parole": 7.331,
+  "role": "femme",
+  "texte": "Il y a une cloche au fond du lac. Elle sonnait les mariages. Brisez la glace, qu'on l'entende une fois."
+ },
+ "a8_b": {
+  "fichier": "voix_a8_b.wav",
+  "duree": 3.84,
+  "parole": 3.643,
+  "role": "femme",
+  "texte": "C'était la mienne. Écoutez. C'était la mienne."
+ },
+ "u_froid": {
+  "fichier": "voix_u_froid.wav",
+  "duree": 4.12,
+  "parole": 3.837,
+  "role": "femme",
+  "texte": "Ils ne bougent plus ! Venez, vous êtes chaud, venez !"
+ },
+ "u_attaque": {
+  "fichier": "voix_u_attaque.wav",
+  "duree": 2.72,
+  "parole": 2.497,
+  "role": "homme",
+  "texte": "Le Froid ! Le Froid est dans la rue !"
+ },
+ "u_mur": {
+  "fichier": "voix_u_mur.wav",
+  "duree": 1.72,
+  "parole": 1.574,
+  "role": "homme",
+  "texte": "Le mur vient ! Tenez-le !"
+ },
+ "u_chute": {
+  "fichier": "voix_u_chute.wav",
+  "duree": 1.74,
+  "parole": 1.698,
+  "role": "femme",
+  "texte": "Là-haut ! Il glisse !"
+ },
+ "u_braise": {
+  "fichier": "voix_u_braise.wav",
+  "duree": 3.16,
+  "parole": 3.011,
+  "role": "vieux",
+  "texte": "La braise s'échappe ! Rattrapez-la !"
+ },
+ "u_merci_1": {
+  "fichier": "voix_u_merci_1.wav",
+  "duree": 2.98,
+  "parole": 2.903,
+  "role": "femme",
+  "texte": "Merci. Je ne pensais pas dire ça un jour."
+ },
+ "u_merci_2": {
+  "fichier": "voix_u_merci_2.wav",
+  "duree": 2.52,
+  "parole": 2.448,
+  "role": "homme",
+  "texte": "Ses mains bougent. Elles bougent."
+ },
+ "u_merci_3": {
+  "fichier": "voix_u_merci_3.wav",
+  "duree": 4.5,
+  "parole": 4.452,
+  "role": "vieux",
+  "texte": "Vous êtes tiède. C'est idiot, mais ça fait du bien."
+ },
+ "p_peur_1": {
+  "fichier": "voix_p_peur_1.wav",
+  "duree": 2.04,
+  "parole": 1.752,
+  "role": "femme",
+  "texte": "C'est lui. Rentrez, rentrez !"
+ },
+ "p_peur_2": {
+  "fichier": "voix_p_peur_2.wav",
+  "duree": 1.04,
+  "parole": 0.908,
+  "role": "homme",
+  "texte": "Ne le regarde pas."
+ },
+ "p_doute_1": {
+  "fichier": "voix_p_doute_1.wav",
+  "duree": 2.1,
+  "parole": 1.998,
+  "role": "femme",
+  "texte": "Il a rallumé le feu. Je l'ai vu."
+ },
+ "p_doute_2": {
+  "fichier": "voix_p_doute_2.wav",
+  "duree": 3.58,
+  "parole": 3.591,
+  "role": "vieux",
+  "texte": "On dit que la pierre lui revient sur le corps."
+ },
+ "p_ami_1": {
+  "fichier": "voix_p_ami_1.wav",
+  "duree": 0.94,
+  "parole": 0.949,
+  "role": "homme",
+  "texte": "Bonsoir, Pierre."
+ },
+ "p_ami_2": {
+  "fichier": "voix_p_ami_2.wav",
+  "duree": 1.48,
+  "parole": 1.363,
+  "role": "enfant",
+  "texte": "C'est Pierre ! C'est Pierre !"
+ }
+}
